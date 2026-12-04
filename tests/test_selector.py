@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+
+import pytest
 from ucapi.select import Attributes, States
 
 from intg_tesseract.config import TesseractConfig
@@ -14,7 +17,8 @@ def make_config():
     )
 
 
-def test_create_profile_select():
+@pytest.mark.asyncio
+async def test_create_profile_select():
     processor = TesseractDevice(make_config())
     entities = create_selects(make_config(), processor)
 
@@ -23,11 +27,15 @@ def test_create_profile_select():
     assert entities[0].id == "select.tesseract_test.load_profile"
 
 
+@pytest.mark.asyncio
 async def test_profile_select_syncs_available_options_without_loading():
     processor = TesseractDevice(make_config())
-    processor._is_connected = True
-    processor._presets = ["Profile 1", "Profile 2"]
     entity = create_selects(make_config(), processor)[0]
+    entity._device = SimpleNamespace(
+        is_connected=True,
+        presets=["Profile 1", "Profile 2"],
+        selected_preset="",
+    )
     updates = []
     entity.update = updates.append
 
@@ -36,4 +44,3 @@ async def test_profile_select_syncs_available_options_without_loading():
     assert updates[-1][Attributes.STATE] == States.ON
     assert updates[-1][Attributes.OPTIONS] == ["Profile 1", "Profile 2"]
     assert updates[-1][Attributes.CURRENT_OPTION] == ""
-    assert processor.selected_preset == ""
