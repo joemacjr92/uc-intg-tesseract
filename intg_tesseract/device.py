@@ -63,7 +63,8 @@ class TesseractDevice(PollingDevice):
         self._next_info_refresh = time.monotonic() + INFO_REFRESH_INTERVAL
 
     async def establish_connection(self) -> None:
-        """Load the initial playback snapshot and establish the event cursor."""
+        """Load initial signal and playback snapshots and establish the event cursor."""
+        await self.verify_connection()
         response = await self._client.request("GET", "events", params={"since": 0})
         batch = parse_event_batch(response)
         self._state = batch.state
