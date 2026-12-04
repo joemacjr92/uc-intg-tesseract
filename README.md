@@ -11,6 +11,7 @@ The repository now includes the Unfolded Circle driver entry point, setup flow, 
 ## Technical source of truth
 
 - [API.md](API.md): supplied Tesseract HTTP API reference. Documented behavior must be checked against real device responses before it defines state or controls.
+- [Live API discovery](docs/API_DISCOVERY.md): recorded observations from the first read-only session against a real Tesseract device, including signal/status data, events, configuration metadata, and deferred CEC findings.
 - [HTP-1 integration](https://github.com/joemacjr92/uc-intg-monoprice-htp1): primary reference for UC driver structure, state ownership, entity boundaries, and tests.
 - [Fire TV integration](https://github.com/mase1981/uc-intg-firetv): reference for HTTP client and connection lifecycle patterns.
 - [UC simulator](https://github.com/joemacjr92/uc-simulator): reference for testing Unfolded Circle entity behavior.
