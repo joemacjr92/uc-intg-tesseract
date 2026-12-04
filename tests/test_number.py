@@ -148,22 +148,22 @@ async def test_set_value_posts_only_the_selected_parameter(config):
     assert await processor.connect()
     entity = create_numbers(config, processor)[0]
 
-    result = await entity._handle_command(entity, Commands.SET_VALUE, {"value": 1.2})
+    result = await entity._handle_command(entity, Commands.SET_VALUE, {"value": 1.0})
 
     assert result == StatusCodes.OK
     assert FakeClient.requests[-1] == (
         "POST",
         "params",
         None,
-        {"bright_adj": 1.2},
+        {"bright_adj": 1.0},
     )
-    assert processor.number_control("brightness").value == 1.2
+    assert processor.number_control("brightness").value == 1.0
 
     await processor.disconnect()
 
 
 @pytest.mark.asyncio
-async def test_depth_value_is_translated_to_api_scale(config):
+async def test_depth_value_uses_native_api_scale(config):
     processor = TesseractDevice(config)
     assert await processor.connect()
     entity = create_numbers(config, processor)[-1]
@@ -177,12 +177,43 @@ async def test_depth_value_is_translated_to_api_scale(config):
         None,
         {"depth_adj": 3.5},
     )
-    assert processor.number_control("depth").value == 1.0
+    assert processor.number_control("depth").value == 3.5
 
     await processor.disconnect()
 
 
 @pytest.mark.asyncio
+async def test_connection_uses_current_values_from_status(config):
+    FakeClient.status_response = {
+        **STATUS_RESPONSE,
+        "params": {
+            "bright_adj": 2,
+            "punch_adj": -1,
+            "hl_adj": 3,
+            "colour_adj": -2,
+            "shadow_adj": 1,
+            "depth_adj": 3.5,
+        },
+    }
+    processor = TesseractDevice(config)
+
+    assert await processor.connect()
+    assert {
+        key: processor.number_control(key).value
+        for key in ("brightness", "punch", "highlights", "highlight_colour", "shadows", "depth")
+    } == {
+        "brightness": 2,
+        "punch": -1,
+        "highlights": 3,
+        "highlight_colour": -2,
+        "shadows": 1,
+        "depth": 3.5,
+    }
+    assert not any(method == "POST" for method, *_ in FakeClient.requests)
+
+    await processor.disconnect()
+
+
 async def test_increment_refreshes_current_value_before_writing(config):
     processor = TesseractDevice(config)
     assert await processor.connect()
@@ -199,6 +230,21 @@ async def test_increment_refreshes_current_value_before_writing(config):
 
 
 @pytest.mark.asyncio
+async def test_depth_increment_uses_half_step(config):
+    processor = TesseractDevice(config)
+    assert await processor.connect()
+    entity = create_numbers(config, processor)[-1]
+    FakeClient.requests.clear()
+
+    result = await entity._handle_command(entity, Commands.INCREMENT, {"step": 0.5})
+
+    assert result == StatusCodes.OK
+    assert FakeClient.requests[0][0:2] == ("GET", "status")
+    assert FakeClient.requests[-1] == ("POST", "params", None, {"depth_adj": 3.0})
+
+    await processor.disconnect()
+
+
 async def test_invalid_value_is_rejected_without_api_write(config):
     processor = TesseractDevice(config)
     assert await processor.connect()
