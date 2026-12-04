@@ -1,7 +1,7 @@
 import pytest
 
 from ucapi import StatusCodes
-from ucapi.number import Commands, States
+from ucapi.number import Attributes, Commands, States
 
 from intg_tesseract.config import TesseractConfig
 from intg_tesseract.device import TesseractDevice
@@ -246,7 +246,9 @@ async def test_status_failure_does_not_prevent_connection(config):
 async def test_number_entity_reports_unavailable_after_disconnect(config):
     processor = TesseractDevice(config)
     entity = create_numbers(config, processor)[0]
+    updates = []
+    entity.update = updates.append
 
     await entity.sync_state()
-    assert entity.attributes["state"] == States.UNAVAILABLE
-    assert entity.attributes["value"] is None
+    assert updates[-1][Attributes.STATE] == States.UNAVAILABLE
+    assert updates[-1][Attributes.VALUE] is None
