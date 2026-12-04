@@ -88,8 +88,8 @@ NUMBER_CONTROL_SPECS = {
     "midtone_contrast": {
         "label": "Mid-tone Contrast",
         "api_key": "pop",
-        "minimum": 0.0,
-        "maximum": 100.0,
+        "minimum": -30.0,
+        "maximum": 30.0,
         "api_offset": 0.0,
         "api_scale": 100.0,
         "step": 2.0,
