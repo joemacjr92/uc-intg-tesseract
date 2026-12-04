@@ -2,7 +2,6 @@ import pytest
 
 from intg_tesseract.number_parser import parse_number_controls
 
-
 STATUS_RESPONSE = {
     "params": {
         "bright_adj": 0,
