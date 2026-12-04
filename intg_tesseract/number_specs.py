@@ -78,12 +78,12 @@ NUMBER_CONTROL_SPECS = {
     "midtone_scaling": {
         "label": "Mid-tone Scaling",
         "api_key": "avg_lum",
-        "minimum": 0.0,
-        "maximum": 1.0,
-        "api_offset": 0.0,
-        "api_scale": 1.0,
+        "minimum": 1.0,
+        "maximum": 5.0,
+        "api_offset": -0.25,
+        "api_scale": 4.0,
         "step": 1.0,
-        "decimals": 1,
+        "decimals": 0,
     },
     "midtone_contrast": {
         "label": "Mid-tone Contrast",
