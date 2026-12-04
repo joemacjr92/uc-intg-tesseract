@@ -72,8 +72,8 @@ NUMBER_CONTROL_SPECS = {
         "maximum": 1.0,
         "api_offset": 0.0,
         "api_scale": 1.0,
-        "step": 0.01,
-        "decimals": 2,
+        "step": 0.5,
+        "decimals": 1,
     },
     "midtone_scaling": {
         "label": "Mid-tone Scaling",
@@ -82,8 +82,8 @@ NUMBER_CONTROL_SPECS = {
         "maximum": 1.0,
         "api_offset": 0.0,
         "api_scale": 1.0,
-        "step": 0.5,
-        "decimals": 1,
+        "step": 1.0,
+        "decimals": 0,
     },
     "midtone_contrast": {
         "label": "Mid-tone Contrast",
@@ -162,7 +162,7 @@ NUMBER_CONTROL_SPECS = {
         "maximum": 1.4,
         "api_offset": 0.0,
         "api_scale": 1.0,
-        "step": 0.01,
+        "step": 0.25,
         "decimals": 2,
     },
     "black_floor_limit": {
@@ -182,7 +182,7 @@ NUMBER_CONTROL_SPECS = {
         "maximum": 8.0,
         "api_offset": 0.0,
         "api_scale": 1.0,
-        "step": 0.05,
+        "step": 0.25,
         "decimals": 2,
     },
 }
