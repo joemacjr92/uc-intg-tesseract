@@ -31,6 +31,10 @@ class NumberParserTests(unittest.TestCase):
 
         self.assertEqual(len(controls), 18)
         self.assertEqual(controls["midtone_scaling"].value, 0.5)
+        self.assertEqual(controls["midtone_scaling"].minimum, 0)
+        self.assertEqual(controls["midtone_scaling"].maximum, 1)
+        self.assertEqual(controls["midtone_scaling"].step, 0.5)
+        self.assertEqual(controls["midtone_scaling"].decimals, 1)
         self.assertEqual(controls["midtone_contrast"].value, 0)
         self.assertEqual(controls["highlight_brightness"].value, 20)
         self.assertEqual(controls["highlight_dimming"].value, 80)
