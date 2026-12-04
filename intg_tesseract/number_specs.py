@@ -31,7 +31,7 @@ NUMBER_CONTROL_SPECS = {
         "minimum": -5.0,
         "maximum": 5.0,
         "api_offset": 0.0,
-        "api_scale": 1.0,
+        "api_scale": -1.0,
         "step": 1.0,
         "decimals": 1,
     },
