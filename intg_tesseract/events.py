@@ -64,7 +64,10 @@ def parse_event_batch(payload: Any, previous_cursor: int | None = None) -> Tesse
                 not new_ids
                 or new_ids[0] != previous_cursor + 1
                 or new_ids[-1] != last
-                or any(right != left + 1 for left, right in zip(new_ids, new_ids[1:]))
+                or any(
+                    right != left + 1
+                    for left, right in zip(new_ids, new_ids[1:], strict=False)
+                )
             )
 
     return TesseractEventBatch(

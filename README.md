@@ -58,6 +58,7 @@ On Windows PowerShell, activate the environment with .venv\Scripts\Activate.ps1.
         state.py
         state_parser.py
     driver.json
+    Dockerfile
     tests/
     docs/
 
