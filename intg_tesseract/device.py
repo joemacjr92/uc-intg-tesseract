@@ -3,7 +3,7 @@
 import logging
 import time
 
-from ucapi_framework import PollingDevice
+from ucapi_framework import DeviceEvents, PollingDevice
 
 from intg_tesseract.api_client import TesseractApiClient
 from intg_tesseract.config import TesseractConfig
@@ -27,6 +27,15 @@ class TesseractDevice(PollingDevice):
         self._event_cursor: int | None = None
         self._signal_state: TesseractSignalState | None = None
         self._next_info_refresh = 0.0
+        # PollingDevice emits CONNECTED only after its polling task is active.
+        # Coordinator entities are skipped by the framework's connected handler,
+        # so publish the initial snapshot from this event, not establish_connection().
+        self.events.on(DeviceEvents.CONNECTED, self._on_connected)
+
+    def _on_connected(self, device_id: str) -> None:
+        """Notify subscribed entities after the framework marks polling active."""
+        if device_id == self.identifier:
+            self.push_update()
 
     @property
     def identifier(self) -> str:
