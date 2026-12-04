@@ -36,7 +36,7 @@ class NumberParserTests(unittest.TestCase):
         self.assertEqual(controls["highlight_dimming"].value, 80)
         self.assertEqual(controls["white_hot"].value, 60)
         self.assertEqual(controls["clip_guard"].value, 65)
-        self.assertEqual(controls["shadow_depth"].value, 18.3)
+        self.assertEqual(controls["shadow_depth"].value, 18)
         self.assertEqual(controls["shadow_detail"].value, 2.1)
         self.assertEqual(controls["deep_lift"].value, 0.7)
         self.assertEqual(controls["black_floor_limit"].value, 0.1)

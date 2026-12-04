@@ -28,7 +28,7 @@ Adjust the Tesseract's picture-processing settings directly from the Remote usin
 | Highlight Dimming | 0 to 100% | 1% |
 | White-hot | 0 to 100% | 1% |
 | Clip Guard | 0 to 200% | 1% |
-| Shadow Depth | 0 to 50% | 0.1% |
+| Shadow Depth | 0 to 50% | 1% |
 | Shadow Detail | 0 to 50 nits | 0.1 |
 | Deep Lift | -1 to +1.4 stops | 0.01 |
 | Auto Black Floor Limit | 0.02 to 0.30 nits | 0.01 |
