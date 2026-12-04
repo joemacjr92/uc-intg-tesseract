@@ -248,7 +248,128 @@ Important ranges include:
 | `geo_grid` | 0 | 17 |
 | `geo_pt` | 0 | 288 |
 
-The captured limits also cover the remaining parameter families: subtitle detection, chroma and scaling, crop/masking, EDID, app Dolby Vision, CEC-related settings, network behavior, SDR/HDR calibration RGB gains and offsets, primaries, HDCP, colour weights, tone-curve shaping, speed thresholds, and geometry correction. The original capture is the authoritative complete record; the ranges above are a selected index, not a replacement for the complete response.
+The captured limits cover the following parameter groups. Ranges are inclusive as returned by the device. This table records the full set of ranges extracted from the live `limits` response; it does not assign labels or meanings to enum values.
+
+| Setting(s) | Minimum | Maximum |
+|---|---:|---:|
+| `target_nits`, `target_nits_hdr` | 20 | 10000 |
+| `peak_percentile` | 0.99 | 1 |
+| `dble_strength` | 0 | 100 |
+| `dble_low` | 35 | 90 |
+| `dble_high` | 65 | 100 |
+| `dble_area` | 1000 | 800000 |
+| `dble_contrast` | 0 | 80 |
+| `dble_readout`, `subs_ignore`, `cut_rolling`, `steady_peak`, `chroma_out`, `kodi_upgrade`, `kodi_up4k_chroma`, `curve`, `add_peak`, `menu_scope`, `aspect_subs`, `chroma_up`, `scale_v`, `aspect_nls`, `aspect_force` (range-specific 0–1 or as below), `edid_black`, `edid_420`, `edid_allm`, `kodi_dv`, `hw_ahead`, `asp_precise`, `out_range`, `black_auto`, `dtm_static`, `vol_cec`, `ww_pause`, `pair_prompt`, `hdmi_wake`, `rate_stay`, `obj_view`, `hdcp_keeper`, `hdmi_444`, `genlock`, `lip_sync`, `gain_mix`, `white_log`, `white_dim`, `split_capmode`, `contrast_no_darken`, `geo_on` | 0 | 1 |
+| `subs_band` | 5 | 30 |
+| `rise_seconds` | 0 | 10 |
+| `fall_seconds` | 0 | 30 |
+| `cut_threshold` | 0.05 | 2 |
+| `steady` | 0 | 0 |
+| `clip_nits` | 0 | 10000 |
+| `kodi_deband` | 0 | 2 |
+| `kodi_sharp` | 0 | 3 |
+| `kodi_up4k` | 0 | 2 |
+| `dyn_tuning` | 0 | 100 |
+| `avghl_ceiling` | 0 | 6 |
+| `punch` | 0 | 10 |
+| `min_ratio` | 1 | 4 |
+| `floor_exp` | 0 | 1 |
+| `fall_hl_mod` | 0 | 1 |
+| `shadow_depth` | 0 | 0.5 |
+| `hl_lift` | 0 | 0.4 |
+| `hl_desat` | 0 | 2 |
+| `ahead_frames` | 0 | 2 |
+| `hdmi_ahead` | 0 | 2 |
+| `aspect_mode` | 0 | 6 |
+| `aspect_scope` | 200 | 280 |
+| `aspect_subs` | 0 | 1 |
+| `scale_up` | 0 | 4 |
+| `scale_down` | 0 | 2 |
+| `aspect_lens` | 100 | 200 |
+| `aspect_min` | 0 | 3 |
+| `mask_top`, `mask_bottom`, `mask_left`, `mask_right` | 0 | 30 |
+| `cust_top`, `cust_bottom`, `cust_left`, `cust_right` | 0 | 45 |
+| `out_format`, `out_format_4k60` | 0 | 5 |
+| `out_bandwidth` | 0 | 18 |
+| `out_depth` | 0 | 12 |
+| `out_res` | 0 | 6 |
+| `out_res_revealed` | 0 | 15 |
+| `in_res`, `edid_mode` | 0 | 1 |
+| `out_rate` | 0 | 120 |
+| `edid_res`, `edid_rates`, `edid_hdr` | 0 | 2 |
+| `edid_peak` | 0 | 10000 |
+| `edid_depth` | 0 | 12 |
+| `edid_extra` | 0 | 3 |
+| `apps_dv` | 0 | 3 |
+| `cec_switch` | 0 | 1 |
+| `black_auto_nits` | 0.02 | 0.3 |
+| `black_auto_s` | 0.25 | 8 |
+| `power_all` | 0 | 2 |
+| `vol_rate` | 80 | 400 |
+| `vol_step` | 1 | 3 |
+| `vol_delay` | 0 | 600 |
+| `net_hold` | 0 | 10 |
+| `net_hold_adj` | -2 | 2 |
+| `net_strict` | 0 | 2 |
+| `cal_black`, `calh_black` | -20 | 20 |
+| `cal_white`, `calh_white`, all SDR/HDR RGB gains | 80 | 120 |
+| `cal_gamma`, `calh_gamma` | -0.5 | 0.5 |
+| all SDR/HDR RGB offsets | -20 | 20 |
+| `lldv_dst` | 1 | 2 |
+| `out_gamut`, `out_hdr` | 0 | 2 |
+| `out_black` | 0 | 1 |
+| `out_gamma` | 0 | 2.6 |
+| `osd_nits` | 80 | 1000 |
+| `gamut_limit` | 0 | 3 |
+| `prim_rx` | 0.4 | 0.8 |
+| `prim_ry` | 0.2 | 0.45 |
+| `prim_gx` | 0.05 | 0.4 |
+| `prim_gy` | 0.45 | 0.9 |
+| `prim_bx` | 0.1 | 0.2 |
+| `prim_by` | 0.01 | 0.15 |
+| `edid_dv` | 0 | 2 |
+| `edid_dv_max` | 100 | 10000 |
+| `edid_dv_min` | 0 | 1 |
+| `edid_dv_prim` | 0 | 2 |
+| `out_hdcp` | 0 | 2 |
+| `hdcp_retry` | 5 | 120 |
+| `sig_hdmi`, `sig_apps` | 0 | 3 |
+| `low_latency` | 0 | 2 |
+| `clip_guard` | 0 | 2 |
+| `blue_weight`, `red_weight`, `green_weight` | 0.0625 | 1 |
+| `white_fit` | 0 | 0.5 |
+| `top_shape` | 0 | 1 |
+| `deep_lift` | -1 | 1.4 |
+| `pop` | -0.3 | 0.3 |
+| `shadow_sep` | 0 | 1 |
+| `keep_dim` | 0 | 3 |
+| `oetf_room` | 0 | 0.6 |
+| `split_room` | 0 | 0.5 |
+| `white_top` | 0.9 | 1 |
+| `white_sat` | 0 | 2 |
+| `cg_share` | 0 | 1.5 |
+| `cg_top0`, `cg_knee` | 0.5 | 1 |
+| `cg_topmax` | 0 | 1 |
+| `split_share` | 0 | 1 |
+| `split_knee` | 0.05 | 1 |
+| `flat_exp` | 0 | 1 |
+| `flat_share` | 0.002 | 0.1 |
+| `bright_adj`, `punch_adj`, `colour_adj`, `hl_adj`, `shadow_adj` | -5 | 5 |
+| `scene_bright` | -1 | 1 |
+| `avg_lum`, `white_hot`, `contrast` | 0 | 1 |
+| `depth_adj` | 0 | 5 |
+| `shadow_keep` | 0 | 50 |
+| `flicker_ms` | 0 | 5000 |
+| `speed_scale` | 0.1 | 5 |
+| `speed1` through `speed6` | 0 | 1000 |
+| `geo_filter` | 0 | 3 |
+| `geo_kv`, `geo_kh`, `geo_c0x`, `geo_c0y`, `geo_c1x`, `geo_c1y`, `geo_c2x`, `geo_c2y`, `geo_c3x`, `geo_c3y` | -25 | 25 |
+| `geo_pin`, `geo_curve` | -15 | 15 |
+| `geo_grid` | 0 | 17 |
+| `geo_pt` | 0 | 288 |
+| `geo_px`, `geo_py` | -20 | 20 |
+
+Some of the settings share the same numeric range but are distinct API keys. The raw `limits` response remains the exact reference for implementation and should be re-captured if the device firmware changes. For binary/range groups, the table groups keys to keep the document readable; consult the response before generating entity definitions.
 
 The defaults are a separate map and must not be substituted for current `params`. Notable current/default differences included:
 
