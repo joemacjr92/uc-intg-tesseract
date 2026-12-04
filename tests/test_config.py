@@ -1,6 +1,6 @@
 import pytest
 
-from intg_monoprice_tesseract.config import DEFAULT_PORT, TesseractConfig
+from intg_tesseract.config import DEFAULT_PORT, TesseractConfig
 
 
 def test_default_port_matches_documented_api_port():
