@@ -23,6 +23,9 @@ Do not use CouchOS repositories as examples for this work.
 - Active development branch: `dev/framework-bootstrap`
 - `main` remains the project baseline; active work belongs on `dev/*`.
 - Phase 2 sensor implementation commit: `3c65e18d33690e1fa2a1c020602df4e390e23feb` (22 sensors, lifecycle integration, and tests).
+- Initial-state synchronization fix and regression test commits:
+  - `bf1c00a98d6b20492d48a84b605d63f135f93b76` — publish initial state after the framework's CONNECTED event.
+  - `dc30b5361df1049e462091444d7d6dbdeb72b2ef` — test initial sensor synchronization and reconnect.
 - Do not publish upstream, merge, release, or deploy without explicit review and approval.
 
 ## 3. Completed foundation
@@ -89,7 +92,7 @@ Eleven read-only sensors are registered:
 
 ## 5. Phase 2 — input/output signal monitoring
 
-**Status: implemented; awaiting local simulator validation.**
+**Status: implemented; live sensor values confirmed; fresh-start synchronization fix awaiting simulator validation.**
 
 The signal model must keep input and output separate. The live capture showed a 1280×720 SDR BT.709 input while the output was 3840×2160 SDR BT.2020 with BT.709 gamut. Combining them into one generic signal entity would lose important information.
 
@@ -112,10 +115,24 @@ The existing playback sensor named **Output Mode** remains unchanged. The new AP
 - Both endpoints share the serialized HTTP client; requests cannot overlap.
 - A failed `/api/info` refresh logs a warning and retains the last signal snapshot. It does not invalidate playback state.
 - Missing/null signal fields display as unknown; disconnected devices report unavailable.
+- User confirmed all 22 sensors work and show live values after reconnecting the driver in the simulator. That manual reconnect exposed a missing initial state notification.
 
 **Total: 22 sensors** (11 playback + 11 signal).
 
-Next, pull the branch, run the local tests, and validate all 22 entities and their values in the UC simulator against the live Tesseract. Do not assume the captured values are fixed device capabilities; they are observations from one playback state.
+### Initial entity synchronization
+
+The pinned `ucapi-framework==1.10.0` source confirms the lifecycle:
+
+1. `PollingDevice.connect()` calls `establish_connection()`.
+2. It then starts its polling task.
+3. Only after the task is active does it emit `DeviceEvents.CONNECTED`.
+4. The framework's `on_device_connected()` deliberately skips entities that override `sync_state()` (the coordinator pattern), expecting the device to call `push_update()`.
+
+Tesseract had loaded both initial snapshots in `establish_connection()` but did not publish an update after the framework marked it connected. A `push_update()` from inside `establish_connection()` would be too early because `is_connected` is still false.
+
+The fix registers a synchronous `DeviceEvents.CONNECTED` listener in `TesseractDevice`. It publishes one update after the polling task is active, allowing subscribed playback and signal sensors to synchronize with valid initial state. It adds no API requests and does not change either polling interval. Regression coverage exercises initial signal sensor synchronization and reconnect.
+
+**Next:** pull the latest branch, run CI/local tests, then restart the driver in the UC simulator without manually disconnecting/reconnecting it. Confirm all 22 sensors show values on the first connection. Do not mark fresh-start simulator validation complete until this passes.
 
 ## 6. Later phases / deferred scope
 
@@ -162,4 +179,4 @@ The API reference and discovery notes are complementary: use the API reference f
 
 ## 10. Immediate next action
 
-Validate the 22 registered sensors in the UC simulator and compare the 11 new signal values with the live `/api/info` response. Keep simulator UI work separate.
+Pull the latest `dev/framework-bootstrap` commits, run tests/CI, and validate fresh-start synchronization in the UC simulator. The expected result is that all 22 sensors display their current values without a manual driver reconnect.
