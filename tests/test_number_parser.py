@@ -31,9 +31,9 @@ def test_parse_number_controls_and_depth_neutral_offset():
     assert controls["highlights"].value == -0.5
     assert controls["highlight_colour"].value == 0.3
     assert controls["shadows"].value == -1
-    assert controls["depth"].value == 0
-    assert controls["depth"].minimum == -2.5
-    assert controls["depth"].maximum == 2.5
+    assert controls["depth"].value == 2.5
+    assert controls["depth"].minimum == 0
+    assert controls["depth"].maximum == 5
 
 
 def test_parse_number_controls_omits_missing_or_invalid_individual_values():
