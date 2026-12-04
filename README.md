@@ -22,7 +22,7 @@ Adjust the Tesseract's picture-processing settings directly from the Remote usin
 | Shadows | -5 to +5 | 1 |
 | Depth | 0 to 5 | 0.5 |
 | Scene Brightness | -1 to +1 | 0.01 |
-| Mid-tone Scaling | 0 to 1 (API scale) | 0.01 |
+| Mid-tone Scaling | 0 to 1 (API scale) | 0.5 |
 | Mid-tone Contrast | 0 to 100% | 1% |
 | Highlight Brightness | 0 to 40% | 1% |
 | Highlight Dimming | 0 to 100% | 1% |
@@ -34,7 +34,7 @@ Adjust the Tesseract's picture-processing settings directly from the Remote usin
 | Auto Black Floor Limit | 0.02 to 0.30 nits | 0.01 |
 | Auto Black Floor Speed | 0.25 to 8 seconds | 0.05 |
 
-The API discovery data identifies Mid-tone Scaling as a normalized 0..1 value. Its conversion to the UI's stop-based display has not yet been established, so this entity deliberately exposes the documented API scale rather than inventing a stops conversion. Knee is not included yet because the captured API parameters do not establish which curve parameter corresponds to that UI control. Auto Black Floor on/off is a Boolean setting and is not part of the Number entities.
+Mid-tone Scaling is exposed directly on the API's 0..1 scale, in 0.5 increments. No stops conversion is applied. Knee is not included yet because the captured API parameters do not establish which curve parameter corresponds to that UI control. Auto Black Floor on/off is a Boolean setting and is not part of the Number entities.
 
 The controls are read/write:
 
