@@ -22,7 +22,7 @@ STATUS_RESPONSE = {
 }
 
 
-def test_parse_number_controls_and_depth_neutral_offset():
+def test_parse_number_controls_on_native_depth_scale():
     controls = parse_number_controls(STATUS_RESPONSE)
 
     assert len(controls) == 6
