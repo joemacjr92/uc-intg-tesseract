@@ -29,7 +29,11 @@
 - [x] Define the initial typed playback state model and parser.
 - [x] Define the initial read-only monitoring entities (11 playback sensors).
 - [x] Implement event polling, cursor tracking, event-gap recovery from the returned state snapshot, and fail-closed stale-state handling.
-- [ ] Design and implement separate input/output signal state from /api/info (next phase).
+- [x] Define separate typed input/output signal state and parser from /api/info.
+- [x] Register six input and five output signal sensors.
+- [x] Load initial signal state and refresh independently every 30 seconds.
+- [x] Retain last-known signal state on /api/info refresh failure without invalidating playback state.
+- [ ] Validate all 22 sensors and live signal values in the UC simulator.
 - [ ] Design and implement selected tone-mapping diagnostics from /api/status.
 - [ ] Agree on control entities and exact command semantics before any write implementation.
 - [ ] Implement commands with state-convergence verification (only after explicit scope/design approval).

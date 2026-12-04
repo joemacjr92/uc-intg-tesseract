@@ -4,10 +4,46 @@ from intg_tesseract import device
 from intg_tesseract.config import TesseractConfig
 
 
+INFO_RESPONSE = {
+    "input": {
+        "width": 1280,
+        "height": 720,
+        "fps": "59.963",
+        "codec": "H.264",
+        "decoder": "test-decoder",
+        "hdr": "SDR",
+        "fel": 0,
+        "process": "test-process",
+        "file": "test-file",
+        "colour": "BT.709",
+        "gamut": "BT.709",
+    },
+    "output": {
+        "width": 3840,
+        "height": 2160,
+        "hz": "59.940",
+        "vic": 97,
+        "tmds_mhz": "593.41",
+        "trim": "0",
+        "mode": "2160p60hz",
+        "format": "422,12bit",
+        "signal": "SDR",
+        "pq_sink": 1,
+        "hdcp": {"authenticated": 1},
+        "colour": "BT.2020",
+        "gamut": "BT.709",
+        "map": "BT.709 to BT.2020",
+        "label": "BT.2020",
+    },
+}
+
+
 class FakeClient:
-    info_response = {"firmware": "test"}
+    info_response = INFO_RESPONSE
     events_response = {"last": 0, "state": {"source": "com.example.player"}, "events": []}
     error = None
+    info_error = None
+    info_requests = 0
     closed = False
 
     def __init__(self, host, port):
@@ -16,11 +52,13 @@ class FakeClient:
 
     async def request(self, method, path, params=None):
         assert method == "GET"
+        if path == "info":
+            type(self).info_requests += 1
+            if self.info_error:
+                raise self.info_error
+            return self.info_response
         if self.error:
             raise self.error
-        if path == "info":
-            assert params is None
-            return self.info_response
         if path == "events":
             assert params in ({"since": 0}, {"since": self.events_response["last"]})
             return self.events_response
@@ -42,13 +80,15 @@ def device_config():
 
 @pytest.fixture(autouse=True)
 def reset_fake_client():
-    FakeClient.info_response = {"firmware": "test"}
+    FakeClient.info_response = INFO_RESPONSE
     FakeClient.events_response = {
         "last": 0,
         "state": {"source": "com.example.player"},
         "events": [],
     }
     FakeClient.error = None
+    FakeClient.info_error = None
+    FakeClient.info_requests = 0
     FakeClient.closed = False
 
 
@@ -65,10 +105,14 @@ async def test_device_connect_and_disconnect(monkeypatch, device_config):
     assert await processor.connect()
     assert processor.is_connected
     assert processor.state.source == "com.example.player"
+    assert processor.signal_state.input.width == 1280
+    assert processor.signal_state.output.width == 3840
+    assert FakeClient.info_requests == 1
 
     await processor.disconnect()
 
     assert not processor.is_connected
+    assert processor.signal_state is None
     assert FakeClient.closed
 
 
@@ -90,6 +134,53 @@ async def test_device_polls_incremental_state(monkeypatch, device_config):
     assert processor.state.source == "org.xbmc.kodi.fel"
     assert processor.state.playing == "yes"
     assert processor._event_cursor == 1
+    assert FakeClient.info_requests == 1
+
+    await processor.disconnect()
+
+
+@pytest.mark.asyncio
+async def test_info_refresh_updates_signal_state_without_affecting_playback(monkeypatch, device_config):
+    monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
+    monkeypatch.setattr(device.time, "monotonic", lambda: 100.0)
+    processor = device.TesseractDevice(device_config)
+
+    assert await processor.connect()
+    original_playback = processor.state
+
+    monkeypatch.setattr(device.time, "monotonic", lambda: 131.0)
+    FakeClient.info_response = {
+        **INFO_RESPONSE,
+        "input": {**INFO_RESPONSE["input"], "codec": "HEVC"},
+    }
+    await processor.poll_device()
+
+    assert processor.signal_state.input.codec == "HEVC"
+    assert processor.state == original_playback
+    assert FakeClient.info_requests == 2
+
+    await processor.disconnect()
+
+
+@pytest.mark.asyncio
+async def test_info_refresh_failure_retains_signal_and_playback_state(monkeypatch, device_config):
+    from intg_tesseract.exceptions import TesseractConnectionError
+
+    monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
+    monkeypatch.setattr(device.time, "monotonic", lambda: 100.0)
+    processor = device.TesseractDevice(device_config)
+
+    assert await processor.connect()
+    original_signal = processor.signal_state
+    original_playback = processor.state
+
+    monkeypatch.setattr(device.time, "monotonic", lambda: 131.0)
+    FakeClient.info_error = TesseractConnectionError("temporary failure")
+    await processor.poll_device()
+
+    assert processor.signal_state == original_signal
+    assert processor.state == original_playback
+    assert FakeClient.info_requests == 2
 
     await processor.disconnect()
 

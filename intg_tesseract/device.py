@@ -1,6 +1,7 @@
-"""Tesseract device lifecycle and conservative event polling."""
+"""Tesseract device lifecycle and conservative event/signal polling."""
 
 import logging
+import time
 
 from ucapi_framework import PollingDevice
 
@@ -8,19 +9,24 @@ from intg_tesseract.api_client import TesseractApiClient
 from intg_tesseract.config import TesseractConfig
 from intg_tesseract.events import parse_event_batch
 from intg_tesseract.exceptions import TesseractResponseError
+from intg_tesseract.signal_parser import parse_info
+from intg_tesseract.signal_state import TesseractSignalState
 
 _LOG = logging.getLogger(__name__)
 
 EVENT_POLL_INTERVAL = 2
+INFO_REFRESH_INTERVAL = 30
 
 
 class TesseractDevice(PollingDevice):
-    """Own the shared HTTP client and publish the current playback snapshot."""
+    """Own the shared HTTP client and publish playback and signal snapshots."""
 
     def __init__(self, device_config: TesseractConfig, **kwargs):
         super().__init__(device_config, poll_interval=EVENT_POLL_INTERVAL, **kwargs)
         self._client = TesseractApiClient(device_config.host, device_config.port)
         self._event_cursor: int | None = None
+        self._signal_state: TesseractSignalState | None = None
+        self._next_info_refresh = 0.0
 
     @property
     def identifier(self) -> str:
@@ -38,17 +44,26 @@ class TesseractDevice(PollingDevice):
     def log_id(self) -> str:
         return self._device_config.name
 
-    async def verify_connection(self) -> None:
-        """Verify the documented /api/info endpoint returns a JSON object."""
+    @property
+    def signal_state(self) -> TesseractSignalState | None:
+        """Return the most recently loaded /api/info signal snapshot."""
+        return self._signal_state
+
+    async def _load_signal_info(self) -> TesseractSignalState:
+        """Fetch and validate a complete /api/info snapshot."""
         response = await self._client.request("GET", "info")
-        if not isinstance(response, dict):
-            raise TesseractResponseError(
-                "Tesseract returned an unexpected response from /api/info"
-            )
+        try:
+            return parse_info(response)
+        except ValueError as err:
+            raise TesseractResponseError(f"Invalid Tesseract /api/info response: {err}") from err
+
+    async def verify_connection(self) -> None:
+        """Verify connectivity and retain the initial input/output signal snapshot."""
+        self._signal_state = await self._load_signal_info()
+        self._next_info_refresh = time.monotonic() + INFO_REFRESH_INTERVAL
 
     async def establish_connection(self) -> None:
-        """Load the initial consolidated state and establish the event cursor."""
-        await self.verify_connection()
+        """Load the initial playback snapshot and establish the event cursor."""
         response = await self._client.request("GET", "events", params={"since": 0})
         batch = parse_event_batch(response)
         self._state = batch.state
@@ -59,8 +74,26 @@ class TesseractDevice(PollingDevice):
             self._event_cursor,
         )
 
+    async def _refresh_signal_info_if_due(self) -> None:
+        """Refresh signal metadata without coupling its failures to playback health."""
+        now = time.monotonic()
+        if now < self._next_info_refresh:
+            return
+
+        # Schedule the next attempt even when the processor is temporarily unavailable.
+        self._next_info_refresh = now + INFO_REFRESH_INTERVAL
+        try:
+            signal_state = await self._load_signal_info()
+        except Exception:
+            _LOG.warning("[%s] Unable to refresh /api/info; retaining last signal snapshot", self.name, exc_info=True)
+            return
+
+        if signal_state != self._signal_state:
+            self._signal_state = signal_state
+            self.push_update()
+
     async def poll_device(self) -> None:
-        """Fetch incremental events; the response snapshot also repairs any event gap."""
+        """Fetch incremental events and refresh /api/info on a slower independent cadence."""
         if self._event_cursor is None:
             response = await self._client.request("GET", "events", params={"since": 0})
             batch = parse_event_batch(response)
@@ -89,13 +122,17 @@ class TesseractDevice(PollingDevice):
         if changed:
             self.push_update()
 
+        await self._refresh_signal_info_if_due()
+
     async def disconnect(self) -> None:
         """Stop polling and close the shared HTTP client."""
         try:
             await super().disconnect()
         finally:
             self._state = None
+            self._signal_state = None
             self._event_cursor = None
+            self._next_info_refresh = 0.0
             await self._client.close()
             self.push_update()
         _LOG.info("[%s] Tesseract API connection closed", self.name)

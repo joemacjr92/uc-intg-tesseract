@@ -22,7 +22,7 @@ Do not use CouchOS repositories as examples for this work.
 - Local project path: `C:\Users\josep\Projects\uc-intg-tesseract`
 - Active development branch: `dev/framework-bootstrap`
 - `main` remains the project baseline; active work belongs on `dev/*`.
-- Latest confirmed branch commit at this handoff: `68eb9e1e3429824fef7f49097561b75dfcdadacc` (update development roadmap).
+- Latest confirmed branch commit at this handoff: `pending phase-2 implementation commit` (update development roadmap).
 - Do not publish upstream, merge, release, or deploy without explicit review and approval.
 
 ## 3. Completed foundation
@@ -87,23 +87,35 @@ Eleven read-only sensors are registered:
 - The initial blank simulator display was traced to a shared simulator UI redraw/layout issue, not the Tesseract API or sensor registration. The same symptom was observed with HTP-1 sensors.
 - The simulator window-sizing issue was adjusted in the separate `uc-simulator` repository. The latest natural-sizing change worked well enough to proceed, but the window still does not size perfectly to its contents. **Defer further simulator UI work**; it is not a Tesseract integration defect.
 
-## 5. Phase 2 — next work
+## 5. Phase 2 — input/output signal monitoring
 
-**Next planned phase: read-only input/output signal monitoring from `GET /api/info`.**
+**Status: implemented; awaiting local simulator validation.**
 
 The signal model must keep input and output separate. The live capture showed a 1280×720 SDR BT.709 input while the output was 3840×2160 SDR BT.2020 with BT.709 gamut. Combining them into one generic signal entity would lose important information.
 
-Recommended next steps:
+The implementation registers 11 additional read-only sensors from `/api/info`:
 
-1. Inspect the full captured `/api/info` structure in `docs/API_DISCOVERY.md` and the supplied API reference `API.md`.
-2. Identify stable, useful input signal fields and output signal fields separately.
-3. Decide which fields merit user-facing UC sensors; avoid exposing every diagnostic/raw API field.
-4. Define typed state and parsing with explicit handling for missing, null, malformed, and changing fields.
-5. Add focused parser/unit tests using captured payload fixtures.
-6. Integrate the info snapshot into the device lifecycle with a conservative refresh strategy. Avoid adding a second frequent poll that competes with the event poll on the single-request-at-a-time processor.
-7. Validate sensor values in the UC simulator against the live processor.
+| Input sensors | Output sensors |
+|---|---|
+| Input Resolution | HDMI Output Mode |
+| Input Frame Rate | Output Format |
+| Input Codec | Output Signal |
+| Input HDR Format | Output Colour |
+| Input Colour | Output Gamut |
+| Input Gamut | |
 
-Do not assume the values in the discovery capture are fixed device capabilities; they are observations from one playback state.
+The existing playback sensor named **Output Mode** remains unchanged. The new API-derived sensor is named **HDMI Output Mode** to distinguish its source and avoid a duplicate display name.
+
+- Separate typed input/output signal state and parser are implemented with fixture-based tests.
+- Initial `/api/info` state is loaded during connection.
+- Signal information refreshes every **30 seconds**; event polling remains at **2 seconds**.
+- Both endpoints share the serialized HTTP client; requests cannot overlap.
+- A failed `/api/info` refresh logs a warning and retains the last signal snapshot. It does not invalidate playback state.
+- Missing/null signal fields display as unknown; disconnected devices report unavailable.
+
+**Total: 22 sensors** (11 playback + 11 signal).
+
+Next, pull the branch, run the local tests, and validate all 22 entities and their values in the UC simulator against the live Tesseract. Do not assume the captured values are fixed device capabilities; they are observations from one playback state.
 
 ## 6. Later phases / deferred scope
 
@@ -150,4 +162,4 @@ The API reference and discovery notes are complementary: use the API reference f
 
 ## 10. Immediate next action
 
-Begin Phase 2 by reviewing the captured `/api/info` payload and defining a small, useful, separate set of input and output signal sensors. Do not change Phase 1 event polling or modify the simulator UI as part of that work.
+Validate the 22 registered sensors in the UC simulator and compare the 11 new signal values with the live `/api/info` response. Keep simulator UI work separate.
