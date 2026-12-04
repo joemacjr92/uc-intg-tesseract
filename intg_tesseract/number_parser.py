@@ -61,10 +61,13 @@ def parse_number_controls(response: Any) -> dict[str, NumberControlState]:
 
         offset = spec["api_offset"]
         scale = spec["api_scale"]
+        remote_bounds = sorted(
+            ((api_minimum - offset) * scale, (api_maximum - offset) * scale)
+        )
         controls[control_id] = NumberControlState(
             value=round((value - offset) * scale, spec["decimals"]),
-            minimum=(api_minimum - offset) * scale,
-            maximum=(api_maximum - offset) * scale,
+            minimum=remote_bounds[0],
+            maximum=remote_bounds[1],
         )
 
     return controls
