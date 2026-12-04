@@ -86,6 +86,7 @@ jobs:
                 intg_tesseract/__main__.py"
 
       - name: Prepare remote-install bundle
+        id: artifact
         shell: bash
         run: |
           mkdir -p artifacts/bin
@@ -97,7 +98,9 @@ jobs:
             cp assets/driver-logo.png artifacts/
           fi
 
-          echo "ARTIFACT_NAME=uc-intg-${DRIVER_ID}-${VERSION}-aarch64" >> "$GITHUB_ENV"
+          ARTIFACT_NAME="uc-intg-${DRIVER_ID}-${VERSION}-aarch64"
+          echo "ARTIFACT_NAME=$ARTIFACT_NAME" >> "$GITHUB_ENV"
+          echo "name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Create install archive
         shell: bash
@@ -108,8 +111,8 @@ jobs:
       - name: Upload install archive
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.ARTIFACT_NAME }}
-          path: ${{ env.ARTIFACT_NAME }}.tar.gz
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ steps.artifact.outputs.name }}.tar.gz
           if-no-files-found: error
           retention-days: 3
 
