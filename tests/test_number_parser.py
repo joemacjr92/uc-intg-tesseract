@@ -35,7 +35,7 @@ class NumberParserTests(unittest.TestCase):
         self.assertEqual(controls["midtone_scaling"].maximum, 1)
         self.assertEqual(controls["scene_brightness"].step, 0.5)
         self.assertEqual(controls["midtone_scaling"].step, 1.0)
-        self.assertEqual(controls["midtone_scaling"].decimals, 0)
+        self.assertEqual(controls["midtone_scaling"].decimals, 1)
         self.assertEqual(controls["depth"].step, 0.5)
         self.assertEqual(controls["shadow_detail"].step, 0.1)
         self.assertEqual(controls["deep_lift"].step, 0.25)
