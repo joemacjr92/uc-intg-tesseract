@@ -35,8 +35,8 @@
 - [x] Retain last-known signal state on /api/info refresh failure without invalidating playback state.
 - [x] Publish the initial coordinator state after PollingDevice emits CONNECTED; cover initial sensor synchronization and reconnect in tests.
 - [x] Validate all 22 sensors and live signal values in the UC simulator from a fresh driver start without manually reconnecting.
-- [x] Add one Load Profile select using saved names from GET /api/presets.
-- [ ] Resolve and validate the Load Profile POST command against the live processor; current query-string attempt returned an API-level "give the preset a name" error.
+- [x] Implement Load Profile selector code using saved names from GET /api/presets (retained but not registered with the Remote).
+- [ ] Resolve and validate the Load Profile POST command against the live processor; current query-string attempt returned an API-level "give the preset a name" error. The selector remains hidden from the Remote until this is resolved.
 - [x] Add six tone-mapping Number entities for Brightness, Punch, Highlights, Highlight Colour, Shadows, and Depth.
 - [x] Read Number entity values and API limits from GET /api/status; refresh every 60 seconds without coupling failures to playback monitoring.
 - [x] Write an individual parameter through POST /api/params only after an explicit Number entity command.
@@ -51,7 +51,7 @@
 
 - 11 playback sensors.
 - 11 input/output signal sensors.
-- 1 Load Profile select (command behavior unresolved).
+- No Load Profile select is currently exposed to the Remote; selector implementation and tests remain in the codebase.
 - 6 tone-mapping Number entities.
 
 Do not expand into additional tone-mapping diagnostics, HDMI controls, CEC, scenes, rules, webhooks, or other API families without a concrete use case and explicit prioritization.
