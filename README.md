@@ -2,7 +2,6 @@
 
 [![GitHub Release](https://img.shields.io/github/v/release/joemacjr92/uc-intg-tesseract?style=flat-square)](https://github.com/joemacjr92/uc-intg-tesseract/releases)
 [![GitHub Issues](https://img.shields.io/github/issues/joemacjr92/uc-intg-tesseract?style=flat-square)](https://github.com/joemacjr92/uc-intg-tesseract/issues)
-[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](https://github.com/joemacjr92/uc-intg-tesseract)
 
 Monitor and adjust your Tesseract Video Processor directly from an Unfolded Circle Remote 2 or Remote 3. The integration brings playback and HDMI signal information into the Remote and provides six live Number controls for the Tesseract's tone-mapping settings.
 
