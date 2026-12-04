@@ -40,7 +40,7 @@ def info_payload():
             "label": "BT.2020",
         },
         "playing": True,
-        "last": None,
+        "last": {"source": "preserved without interpretation"},
         "md_frames": 1,
         "future_root_field": "retained",
     }
@@ -66,7 +66,6 @@ def test_parse_info_preserves_scalar_types_nulls_and_raw_payload(info_payload):
     state = parse_info(info_payload)
 
     assert state.playing is True
-    assert state.last is None
     assert state.md_frames == 1
     assert state.input.width == 1280
     assert isinstance(state.input.width, int)

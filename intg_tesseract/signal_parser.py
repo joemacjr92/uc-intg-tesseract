@@ -80,12 +80,11 @@ def parse_info(payload: Any) -> TesseractSignalState:
     if hdcp is not None and not isinstance(hdcp, dict):
         raise ValueError("Tesseract /api/info output.hdcp must be a JSON object")
 
-    output_values["hdcp"] = deepcopy(hdcp)
     top_values = _parse_scalar_fields(payload, ("playing", "last", "md_frames"), "root")
 
     return TesseractSignalState(
         input=InputSignalState(**input_values),
-        output=OutputSignalState(**output_values),
+        output=OutputSignalState(**output_values, hdcp=deepcopy(hdcp)),
         **top_values,
         raw_info=deepcopy(payload),
     )

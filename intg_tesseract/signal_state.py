@@ -50,7 +50,4 @@ class TesseractSignalState:
 
     input: InputSignalState
     output: OutputSignalState
-    playing: SignalValue = None
-    last: SignalValue = None
-    md_frames: SignalValue = None
     raw_info: dict[str, Any] = field(default_factory=dict)
