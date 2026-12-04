@@ -21,6 +21,12 @@ Only Unfolded Circle integration projects are relevant to this repository.
 
 Requires Python 3.11 or newer.
 
+For runtime dependencies only:
+
+    python -m pip install -r requirements.txt
+
+For development and testing:
+
     python -m venv .venv
     source .venv/bin/activate
     python -m pip install --upgrade pip
