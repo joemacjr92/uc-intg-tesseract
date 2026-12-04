@@ -22,8 +22,8 @@ Do not use CouchOS repositories as examples for this work.
 - Local project path: \`C:\Users\josep\Projects\uc-intg-tesseract\`
 - Active development branch: \`dev/framework-bootstrap\`
 - \`main\` remains the project baseline; active work belongs on \`dev/*\`.
-- Current branch head: \`44953418bbaec52711660bad8875733560b3d94a\` (Clarify native Depth parser test).
-- The six Number entities and their refinements are committed on the active development branch. CI is passing, and the user has confirmed simulator validation is complete.
+- Active branch: \`dev/framework-bootstrap\`; the Number entity implementation and validation refinements are committed.
+- CI is passing, and the user has confirmed simulator validation is complete.
 - Do not publish upstream, merge, release, or deploy without explicit review and approval.
 
 ## 3. Completed foundation
