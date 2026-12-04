@@ -1,6 +1,6 @@
 import pytest
 
-from intg_monoprice_tesseract.state_parser import parse_status
+from intg_tesseract.state_parser import parse_status
 
 
 def test_status_parser_preserves_unrecognized_fields_without_interpreting_them():
