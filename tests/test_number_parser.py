@@ -1,4 +1,4 @@
-""""Tests for parsing Tesseract picture Number controls."""
+"""Tests for parsing Tesseract picture Number controls."""
 
 import unittest
 
@@ -45,7 +45,7 @@ class NumberParserTests(unittest.TestCase):
         self.assertEqual(NUMBER_CONTROL_SPECS["midtone_scaling"]["api_offset"], -0.25)
         self.assertEqual(NUMBER_CONTROL_SPECS["depth"]["step"], 0.5)
         self.assertEqual(NUMBER_CONTROL_SPECS["shadow_detail"]["step"], 0.1)
-        self.assertEqual(NUMBER_CONTROL_SPECS["deep_lift"]["step"], 0.25)
+        self.assertEqual(NUMBER_CONTROL_SPECS["deep_lift"]["step"], 0.05)
         self.assertEqual(NUMBER_CONTROL_SPECS["black_floor_limit"]["step"], 0.01)
         self.assertEqual(NUMBER_CONTROL_SPECS["black_floor_speed"]["step"], 0.25)
         self.assertEqual(NUMBER_CONTROL_SPECS["white_hot"]["step"], 5.0)
