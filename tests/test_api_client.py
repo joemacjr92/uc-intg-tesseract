@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from intg_monoprice_tesseract.api_client import TesseractApiClient
+from intg_tesseract.api_client import TesseractApiClient
 
 
 def test_api_base_url_uses_documented_default_port():
