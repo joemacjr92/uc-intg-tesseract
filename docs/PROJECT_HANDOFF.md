@@ -136,7 +136,7 @@ The user tested selecting Profile 1 and Profile 2. The command reached the handl
 
 ## 7. Phase 4 — tone-mapping Number entities
 
-**Status: implemented in code; CI and simulator/hardware validation pending.**
+**Status: implemented and confirmed visible/functional in the UC simulator; initial-value and step-size refinements in progress.**
 
 Six slider-style Number entities are registered:
 
@@ -147,9 +147,9 @@ Six slider-style Number entities are registered:
 | Highlights | \`hl_adj\` | -5 to 5 | -5 to 5 |
 | Highlight Colour | \`colour_adj\` | -5 to 5 | -5 to 5 |
 | Shadows | \`shadow_adj\` | -5 to 5 | -5 to 5 |
-| Depth | \`depth_adj\` | 0 to 5 | -2.5 to 2.5 |
+| Depth | \`depth_adj\` | 0 to 5 | 0 to 5 |
 
-All six use 0.1 increments and one decimal place. The first five values are represented directly. Depth is offset by 2.5 so the API's neutral value (2.5) appears as 0 on the Remote, matching the centered user-facing adjustment.
+The first five controls use 1.0 increments; Depth uses 0.5 increments. All values are read from the current params in GET /api/status and displayed directly on the Remote. Depth uses the API's native 0..5 scale, with 2.5 as its midpoint.
 
 ### State and command behavior
 
@@ -167,7 +167,7 @@ All six use 0.1 increments and one decimal place. The first five values are repr
 
 1. CI must pass.
 2. Confirm all six Number entities appear in the UC simulator.
-3. Confirm initial values are correct, especially Depth displaying 0 when the API returns 2.5.
+3. Confirm initial values are correct, especially Depth displaying 2.5 when the API returns 2.5.
 4. Confirm slider and increment/decrement commands update the expected entity state.
 5. User may then explicitly test one control on the live device and confirm the picture adjustment behaves as expected.
 
