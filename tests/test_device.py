@@ -1,7 +1,11 @@
+import asyncio
+
 import pytest
+from ucapi.sensor import Attributes, States
 
 from intg_tesseract import device
 from intg_tesseract.config import TesseractConfig
+from intg_tesseract.sensor import TesseractSignalSensor
 
 INFO_RESPONSE = {
     "input": {
@@ -113,6 +117,44 @@ async def test_device_connect_and_disconnect(monkeypatch, device_config):
     assert not processor.is_connected
     assert processor.signal_state is None
     assert FakeClient.closed
+
+
+@pytest.mark.asyncio
+async def test_signal_sensor_receives_initial_state_after_connect_and_reconnect(monkeypatch, device_config):
+    monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
+    processor = device.TesseractDevice(device_config)
+    sensor = TesseractSignalSensor(
+        "sensor.tesseract_test.input_codec",
+        "Input Codec",
+        processor,
+        "input",
+        "codec",
+    )
+    updates = []
+    sensor.update = updates.append
+
+    assert await processor.connect()
+    await asyncio.sleep(0)
+
+    assert updates[-1][Attributes.STATE] == States.ON
+    assert updates[-1][Attributes.VALUE] == "H.264"
+
+    await processor.disconnect()
+    await asyncio.sleep(0)
+
+    assert updates[-1][Attributes.STATE] == States.UNAVAILABLE
+
+    FakeClient.info_response = {
+        **INFO_RESPONSE,
+        "input": {**INFO_RESPONSE["input"], "codec": "HEVC"},
+    }
+    assert await processor.connect()
+    await asyncio.sleep(0)
+
+    assert updates[-1][Attributes.STATE] == States.ON
+    assert updates[-1][Attributes.VALUE] == "HEVC"
+
+    await processor.disconnect()
 
 
 @pytest.mark.asyncio
