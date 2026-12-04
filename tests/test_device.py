@@ -47,6 +47,24 @@ class FakeClient:
     error = None
     info_error = None
     preset_response = {"presets": [{"name": "Profile 1"}, {"name": "Profile 2"}]}
+    status_response = {
+        "params": {
+            "bright_adj": 0,
+            "punch_adj": 0,
+            "hl_adj": 0,
+            "colour_adj": 0,
+            "shadow_adj": 0,
+            "depth_adj": 2.5,
+        },
+        "limits": {
+            "bright_adj": [-5, 5],
+            "punch_adj": [-5, 5],
+            "hl_adj": [-5, 5],
+            "colour_adj": [-5, 5],
+            "shadow_adj": [-5, 5],
+            "depth_adj": [0, 5],
+        },
+    }
     requests = []
     info_requests = 0
     closed = False
@@ -61,6 +79,8 @@ class FakeClient:
             return self.preset_response
         if path == "presets" and method == "POST":
             return {"ok": True}
+        if path == "status" and method == "GET":
+            return self.status_response
         assert method == "GET"
         if path == "info":
             type(self).info_requests += 1
@@ -99,6 +119,24 @@ def reset_fake_client():
     FakeClient.error = None
     FakeClient.info_error = None
     FakeClient.preset_response = {"presets": [{"name": "Profile 1"}, {"name": "Profile 2"}]}
+    FakeClient.status_response = {
+        "params": {
+            "bright_adj": 0,
+            "punch_adj": 0,
+            "hl_adj": 0,
+            "colour_adj": 0,
+            "shadow_adj": 0,
+            "depth_adj": 2.5,
+        },
+        "limits": {
+            "bright_adj": [-5, 5],
+            "punch_adj": [-5, 5],
+            "hl_adj": [-5, 5],
+            "colour_adj": [-5, 5],
+            "shadow_adj": [-5, 5],
+            "depth_adj": [0, 5],
+        },
+    }
     FakeClient.requests = []
     FakeClient.info_requests = 0
     FakeClient.closed = False

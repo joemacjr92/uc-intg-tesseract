@@ -4,6 +4,7 @@ from ucapi_framework import BaseIntegrationDriver
 
 from intg_tesseract.config import TesseractConfig
 from intg_tesseract.device import TesseractDevice
+from intg_tesseract.number import create_numbers
 from intg_tesseract.selector import create_selects
 from intg_tesseract.sensor import create_sensors
 
@@ -18,6 +19,7 @@ class TesseractDriver(BaseIntegrationDriver[TesseractDevice, TesseractConfig]):
                 lambda config, device: [
                     *create_sensors(config, device),
                     *create_selects(config, device),
+                    *create_numbers(config, device),
                 ]
             ],
             driver_id="tesseract_vp",

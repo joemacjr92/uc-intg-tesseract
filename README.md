@@ -4,13 +4,24 @@ An integration for monitoring and controlling a Tesseract Video Processor from a
 
 ## Project status
 
-**Initial read-only playback monitoring implemented.**
+**Implemented:** 22 read-only sensors, one Load Profile select, and six tone-mapping Number entities.
 
-The integration now connects to the processor, loads the consolidated playback state, and polls the incremental event endpoint. Eleven read-only sensors expose source, playback, HDR format, output mode, aspect ratio, source resolution, frame rate, dynamic tone mapping, ALLM, paused, and watching state.
+The 22 sensors cover playback state and separate input/output signal information. Playback state is polled from the incremental event endpoint every two seconds; signal information is refreshed independently every 30 seconds.
 
-Event polling uses a two-second interval and the API cursor. If retained event history has a gap, the integration applies the complete current-state snapshot returned by the same endpoint. A failed poll clears the cached snapshot so sensors do not continue presenting stale values.
+The Load Profile select reads saved profile names from \`GET /api/presets\`. Its live load command remains under investigation: the current live-device test returned an API-level error despite HTTP 200, so do not treat a selected option as proof that the profile loaded.
 
-Detailed input/output signal sensors from /api/info and tone-mapping diagnostics from /api/status remain later phases. No Tesseract settings controls or write operations are implemented.
+Six slider-style Number entities expose the Tesseract picture adjustments:
+
+- Brightness (\`bright_adj\`)
+- Punch (\`punch_adj\`)
+- Highlights (\`hl_adj\`)
+- Highlight Colour (\`colour_adj\`)
+- Shadows (\`shadow_adj\`)
+- Depth (\`depth_adj\`)
+
+Their current values and API limits are read from \`GET /api/status\`. The controls refresh at a conservative 60-second interval, and increments/decrements first refresh the current value. Explicit slider or stepper commands write only the selected setting through \`POST /api/params\`; connection and state synchronization never write settings. Depth is presented as a signed adjustment with neutral at zero: the API's 0..5 range is offset by 2.5 for the Remote.
+
+The six controls use the ranges observed in the live API discovery: -5..5 for the first five, and -2.5..2.5 as the user-facing Depth range. Their Number entity options use 0.1 increments.
 
 ## Technical source of truth
 
@@ -53,9 +64,16 @@ On Windows PowerShell, activate the environment with .venv\Scripts\Activate.ps1.
         driver.py
         events.py
         exceptions.py
+        number.py
+        number_parser.py
+        number_specs.py
+        preset_parser.py
         probe.py
+        selector.py
         sensor.py
         setup_flow.py
+        signal_parser.py
+        signal_state.py
         state.py
         state_parser.py
     driver.json
