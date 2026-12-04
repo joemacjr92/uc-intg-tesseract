@@ -11,7 +11,7 @@
 - [x] Add Unfolded Circle driver metadata and startup entry point.
 - [x] Add setup flow with a documented /api/info connectivity probe.
 - [x] Add minimal device connection lifecycle.
-- [ ] Validate runtime startup against a Remote or UC simulator.
+- [x] Validate runtime startup and setup against the UC simulator.
 
 ## API validation
 
@@ -26,11 +26,13 @@
 
 ## Integration behavior
 
-- [ ] Agree on normalized state model.
-- [ ] Agree on monitoring entities.
-- [ ] Agree on control entities and exact command semantics.
-- [ ] Implement event-driven state updates and controlled refresh.
-- [ ] Implement commands with state-convergence verification.
-- [ ] Add mock HTTP integration tests.
-- [ ] Validate with a real Tesseract and the Unfolded Circle simulator.
-- [ ] Complete documentation and packaging.
+- [x] Define the initial typed playback state model and parser.
+- [x] Define the initial read-only monitoring entities (11 playback sensors).
+- [x] Implement event polling, cursor tracking, event-gap recovery from the returned state snapshot, and fail-closed stale-state handling.
+- [ ] Design and implement separate input/output signal state from /api/info (next phase).
+- [ ] Design and implement selected tone-mapping diagnostics from /api/status.
+- [ ] Agree on control entities and exact command semantics before any write implementation.
+- [ ] Implement commands with state-convergence verification (only after explicit scope/design approval).
+- [x] Add unit tests for API transport, setup probe, state parsing, event parsing, and device lifecycle.
+- [x] Validate the initial sensor flow with a real Tesseract and the UC simulator.
+- [ ] Complete broader hardware-state validation, documentation, and packaging.
