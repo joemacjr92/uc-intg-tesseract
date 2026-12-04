@@ -1,6 +1,6 @@
-# Monoprice Tesseract Video Processor — Unfolded Circle Integration
+# Tesseract Video Processor — Unfolded Circle Integration
 
-An integration for controlling and monitoring a Monoprice Tesseract Video Processor from an Unfolded Circle Remote.
+An integration for controlling and monitoring a Tesseract Video Processor from an Unfolded Circle Remote.
 
 ## Project status
 
@@ -32,7 +32,7 @@ On Windows PowerShell, activate the environment with .venv\Scripts\Activate.ps1.
 
 ## Current structure
 
-    intg_monoprice_tesseract/
+    intg_tesseract/
         __init__.py
         api_client.py
         config.py
