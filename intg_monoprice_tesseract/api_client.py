@@ -96,7 +96,7 @@ class TesseractApiClient:
                         raise TesseractResponseError(
                             f"Tesseract API returned a non-JSON response: {body[:200]}"
                         ) from err
-            except asyncio.TimeoutError as err:
+            except TimeoutError as err:
                 raise TesseractConnectionError("Timed out communicating with Tesseract") from err
             except aiohttp.ClientError as err:
                 raise TesseractConnectionError(f"Unable to communicate with Tesseract: {err}") from err
