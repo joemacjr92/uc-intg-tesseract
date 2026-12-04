@@ -72,8 +72,8 @@ NUMBER_CONTROL_SPECS = {
         "maximum": 1.0,
         "api_offset": 0.0,
         "api_scale": 1.0,
-        "step": 0.5,
-        "decimals": 1,
+        "step": 0.05,
+        "decimals": 2,
     },
     "midtone_scaling": {
         "label": "Mid-tone Scaling",
