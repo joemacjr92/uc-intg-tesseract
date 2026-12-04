@@ -4,7 +4,7 @@ An integration for monitoring and controlling a Tesseract Video Processor from a
 
 ## Project status
 
-**Implemented:** 22 read-only sensors, one Load Profile select, and six tone-mapping Number entities.
+**Implemented:** 22 read-only sensors, one Load Profile select, and six tone-mapping Number entities. All six Number entities have been validated in the UC simulator, including their initial values and adjustment behavior.
 
 The 22 sensors cover playback state and separate input/output signal information. Playback state is polled from the incremental event endpoint every two seconds; signal information is refreshed independently every 30 seconds.
 
