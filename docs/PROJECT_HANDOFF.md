@@ -22,8 +22,8 @@ Do not use CouchOS repositories as examples for this work.
 - Local project path: \`C:\Users\josep\Projects\uc-intg-tesseract\`
 - Active development branch: \`dev/framework-bootstrap\`
 - \`main\` remains the project baseline; active work belongs on \`dev/*\`.
-- Branch head before the six Number entity implementation: \`44054778210114cb9854950dbfc6757d3d8f768d\`.
-- The six Number entity implementation and documentation are now committed on the active development branch; CI and simulator validation are the next checks.
+- Current branch head: \`44953418bbaec52711660bad8875733560b3d94a\` (Clarify native Depth parser test).
+- The six Number entities and their refinements are committed on the active development branch. CI is passing, and the user has confirmed simulator validation is complete.
 - Do not publish upstream, merge, release, or deploy without explicit review and approval.
 
 ## 3. Completed foundation
@@ -136,7 +136,7 @@ The user tested selecting Profile 1 and Profile 2. The command reached the handl
 
 ## 7. Phase 4 — tone-mapping Number entities
 
-**Status: implemented and confirmed visible/functional in the UC simulator; initial-value and step-size refinements in progress.**
+**Status: implemented; CI passing; all six Number entities validated in the UC simulator.**
 
 Six slider-style Number entities are registered:
 
@@ -163,13 +163,19 @@ The first five controls use 1.0 increments; Depth uses 0.5 increments. All value
 - Connection, polling, and entity synchronization never write settings. Writes occur only after an explicit Number entity command.
 - Automated tests use a fake API client. They must never issue POST requests to the live Tesseract.
 
-### Validation still required
+### Validation
 
-1. CI must pass.
-2. Confirm all six Number entities appear in the UC simulator.
-3. Confirm initial values are correct, especially Depth displaying 2.5 when the API returns 2.5.
-4. Confirm slider and increment/decrement commands update the expected entity state.
-5. User may then explicitly test one control on the live device and confirm the picture adjustment behaves as expected.
+**Completed in the UC simulator:**
+
+- All six Number entities appear.
+- Initial values are populated from the current `/api/status` values; Depth is displayed on its native 0..5 scale (2.5 at its midpoint).
+- Brightness, Punch, Highlights, Highlight Colour, and Shadows use 1.0 increments; Depth uses 0.5 increments.
+- The user confirmed the adjustments work.
+- CI passes on Python 3.11, 3.12, and 3.13, including Ruff.
+
+**Still outstanding:**
+
+- User-controlled hardware validation of a selected Number control on the live Tesseract. Do not send live setting writes without the user's explicit approval.
 
 ## 8. Tesseract API and live-device facts
 
@@ -211,4 +217,4 @@ The API reference and discovery notes are complementary: use the API reference f
 
 ## 11. Immediate next action
 
-Review the new Number entity commit and wait for CI. Once CI passes, have the user pull \`dev/framework-bootstrap\` and verify entity registration and state in the UC simulator. Only after simulator verification should the user explicitly test a selected Number control against the live Tesseract. Keep the Load Profile API error tracked separately; do not conflate it with the Number entity work.
+The six Number entities are implemented, CI-verified, and validated by the user in the UC simulator. The next validation step, if desired, is a user-approved test of one selected Number control against the live Tesseract. Keep the Load Profile API error tracked separately; do not conflate it with the Number entity work.
