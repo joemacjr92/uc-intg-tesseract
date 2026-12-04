@@ -180,8 +180,8 @@ async def test_load_preset_posts_only_after_explicit_selection(monkeypatch, devi
     assert FakeClient.requests[-1] == (
         "POST",
         "presets",
-        None,
         {"action": "load", "name": "Profile 2"},
+        None,
     )
     assert processor.selected_preset == "Profile 2"
 

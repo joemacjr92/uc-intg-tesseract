@@ -115,10 +115,10 @@ class TesseractDevice(PollingDevice):
         if not self.is_connected or not isinstance(name, str) or name not in self._presets:
             return False
         try:
-            await self._client.request(
+            response = await self._client.request(
                 "POST",
                 "presets",
-                data={"action": "load", "name": name},
+                params={"action": "load", "name": name},
             )
         except Exception:
             _LOG.error("[%s] Unable to load profile %s", self.name, name, exc_info=True)
@@ -126,7 +126,7 @@ class TesseractDevice(PollingDevice):
 
         self._selected_preset = name
         self.push_update()
-        _LOG.info("[%s] Loaded profile %s", self.name, name)
+        _LOG.info("[%s] Profile load request completed for %s; API response: %r", self.name, name, response)
         return True
 
     async def _refresh_signal_info_if_due(self) -> None:
