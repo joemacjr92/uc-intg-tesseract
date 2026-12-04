@@ -1,0 +1,18 @@
+[project]
+name = "uc-intg-tesseract"
+version = "0.1.0"
+description = "Tesseract Video Processor integration for Unfolded Circle Remote"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["ucapi==0.8.0", "ucapi-framework==1.10.0", "aiohttp>=3.9.0,<4"]
+
+[project.urls]
+Repository = "https://github.com/joemacjr92/uc-intg-tesseract"
+Issues = "https://github.com/joemacjr92/uc-intg-tesseract/issues"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["intg_tesseract"]
