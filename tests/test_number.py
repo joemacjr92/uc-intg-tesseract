@@ -214,6 +214,7 @@ async def test_connection_uses_current_values_from_status(config):
     await processor.disconnect()
 
 
+@pytest.mark.asyncio
 async def test_increment_refreshes_current_value_before_writing(config):
     processor = TesseractDevice(config)
     assert await processor.connect()
@@ -245,6 +246,7 @@ async def test_depth_increment_uses_half_step(config):
     await processor.disconnect()
 
 
+@pytest.mark.asyncio
 async def test_invalid_value_is_rejected_without_api_write(config):
     processor = TesseractDevice(config)
     assert await processor.connect()
