@@ -259,7 +259,7 @@ The captured limits cover the following parameter groups. Ranges are inclusive a
 | `dble_high` | 65 | 100 |
 | `dble_area` | 1000 | 800000 |
 | `dble_contrast` | 0 | 80 |
-| `dble_readout`, `subs_ignore`, `cut_rolling`, `steady_peak`, `chroma_out`, `kodi_upgrade`, `kodi_up4k_chroma`, `curve`, `add_peak`, `menu_scope`, `aspect_subs`, `chroma_up`, `scale_v`, `aspect_nls`, `aspect_force` (range-specific 0–1 or as below), `edid_black`, `edid_420`, `edid_allm`, `kodi_dv`, `hw_ahead`, `asp_precise`, `out_range`, `black_auto`, `dtm_static`, `vol_cec`, `ww_pause`, `pair_prompt`, `hdmi_wake`, `rate_stay`, `obj_view`, `hdcp_keeper`, `hdmi_444`, `genlock`, `lip_sync`, `gain_mix`, `white_log`, `white_dim`, `split_capmode`, `contrast_no_darken`, `geo_on` | 0 | 1 |
+| `dble_readout`, `subs_ignore`, `cut_rolling`, `steady_peak`, `chroma_out`, `kodi_upgrade`, `kodi_up4k_chroma`, `curve`, `add_peak`, `menu_scope`, `aspect_subs`, `chroma_up`, `scale_v`, `aspect_nls`, `edid_black`, `edid_420`, `edid_allm`, `kodi_dv`, `hw_ahead`, `asp_precise`, `out_range`, `black_auto`, `dtm_static`, `vol_cec`, `ww_pause`, `pair_prompt`, `hdmi_wake`, `rate_stay`, `obj_view`, `hdcp_keeper`, `hdmi_444`, `genlock`, `lip_sync`, `gain_mix`, `white_log`, `white_dim`, `split_capmode`, `contrast_no_darken`, `geo_on` | 0 | 1 |
 | `subs_band` | 5 | 30 |
 | `rise_seconds` | 0 | 10 |
 | `fall_seconds` | 0 | 30 |
@@ -286,7 +286,7 @@ The captured limits cover the following parameter groups. Ranges are inclusive a
 | `scale_up` | 0 | 4 |
 | `scale_down` | 0 | 2 |
 | `aspect_lens` | 100 | 200 |
-| `aspect_min` | 0 | 3 |
+| `aspect_min`, `aspect_force` | 0 | 3 |
 | `mask_top`, `mask_bottom`, `mask_left`, `mask_right` | 0 | 30 |
 | `cust_top`, `cust_bottom`, `cust_left`, `cust_right` | 0 | 45 |
 | `out_format`, `out_format_4k60` | 0 | 5 |
