@@ -1,0 +1,194 @@
+# Build the ARM64 remote-install bundle and publish the multi-platform Docker image.
+# A draft GitHub release is created when driver.json contains an unreleased version.
+
+name: Build & Draft Release
+
+"on":
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  INTG_NAME: tesseract
+  PYTHON_VER: 3.11.12-0.3.0
+
+jobs:
+  check:
+    name: Check for new version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Check whether version needs a release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(jq -r .version driver.json)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ] || \
+             gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq '.[].tag_name' | grep -qx "v$VERSION"; then
+            echo "v$VERSION already released, nothing to do"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: [check]
+    if: needs.check.outputs.release == 'true'
+    name: Build ARM64 Remote Install Bundle
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      version: ${{ steps.get-version-and-id.outputs.VERSION }}
+      driver_id: ${{ steps.get-version-and-id.outputs.DRIVER_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 200
+
+      - name: Get version and driver ID
+        id: get-version-and-id
+        run: |
+          VERSION=${{ needs.check.outputs.version }}
+          DRIVER_BASE=$(jq -r .driver_id driver.json | sed 's/^uc-intg-//')
+
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "DRIVER_ID=$DRIVER_BASE" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "DRIVER_ID=$DRIVER_BASE" >> "$GITHUB_OUTPUT"
+
+      - name: Build ARM64 executable with PyInstaller
+        run: |
+          docker run --rm --name builder \
+            --platform=linux/arm64 \
+            --user="$(id -u):$(id -g)" \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            docker.io/unfoldedcircle/r2-pyinstaller:${PYTHON_VER} \
+            bash -c \
+            "cd /workspace && \
+              python -m pip install -r requirements.txt && \
+              pyinstaller --clean --onedir --strip --name intg-${DRIVER_ID} \
+                --add-data driver.json:. \
+                --collect-all zeroconf \
+                --collect-all aiohttp \
+                --collect-all ucapi \
+                --collect-all ucapi_framework \
+                intg_tesseract/__main__.py"
+
+      - name: Prepare remote-install bundle
+        id: artifact
+        shell: bash
+        run: |
+          mkdir -p artifacts/bin
+          mv "dist/intg-${DRIVER_ID}"/* artifacts/bin/
+          mv "artifacts/bin/intg-${DRIVER_ID}" artifacts/bin/driver
+          cp driver.json artifacts/
+
+          if [[ -f assets/driver-logo.png ]]; then
+            cp assets/driver-logo.png artifacts/
+          fi
+
+          ARTIFACT_NAME="uc-intg-${DRIVER_ID}-${VERSION}-aarch64"
+          echo "ARTIFACT_NAME=$ARTIFACT_NAME" >> "$GITHUB_ENV"
+          echo "name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Create install archive
+        shell: bash
+        run: |
+          tar czvf "${ARTIFACT_NAME}.tar.gz" -C "${GITHUB_WORKSPACE}/artifacts" .
+          ls -lah "${ARTIFACT_NAME}.tar.gz"
+
+      - name: Upload install archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ steps.artifact.outputs.name }}.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  docker:
+    name: Build and Push Docker Image
+    runs-on: ubuntu-24.04
+    needs: [check, build]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/uc-intg-tesseract
+          tags: |
+            type=raw,value=v${{ needs.check.outputs.version }}
+            type=raw,value=latest
+
+      - name: Build and push multi-platform image
+        uses: docker/build-push-action@v7
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  release:
+    name: Create Draft GitHub Release
+    runs-on: ubuntu-24.04
+    needs: [build, docker]
+    permissions:
+      contents: write
+    steps:
+      - name: Download remote-install bundle
+        uses: actions/download-artifact@v8
+        with:
+          pattern: uc-intg-*
+
+      - name: Flatten downloaded artifact directory
+        shell: bash
+        run: |
+          for directory in uc-intg-*; do
+            if [[ -d "$directory" ]]; then
+              mv "$directory"/* .
+            fi
+          done
+
+      - name: Create SHA-256 checksum
+        shell: bash
+        run: |
+          sha256sum *.tar.gz > "tesseract_vp.hash"
+
+      - name: Create draft release
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: "*.tar.gz,tesseract_vp.hash"
+          draft: true
+          generateReleaseNotes: true
+          artifactErrorsFailBuild: true
+          tag: v${{ needs.build.outputs.version }}
+          commit: ${{ github.sha }}
