@@ -49,7 +49,7 @@ The integration reads the current values and supported limits from the processor
 
 ### Docker
 
-The multi-platform Docker image is published to GitHub Container Registry:
+The release workflow publishes a multi-platform Docker image to GitHub Container Registry:
 
 ```sh
 docker pull ghcr.io/joemacjr92/uc-intg-tesseract:latest
