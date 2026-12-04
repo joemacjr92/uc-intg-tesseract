@@ -3,8 +3,8 @@
 import logging
 import math
 import time
+from collections.abc import Mapping
 from dataclasses import replace
-from typing import Mapping
 
 from ucapi_framework import DeviceEvents, PollingDevice
 

@@ -1,5 +1,4 @@
 import pytest
-
 from ucapi import StatusCodes
 from ucapi.number import Attributes, Commands, States
 
