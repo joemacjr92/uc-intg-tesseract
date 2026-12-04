@@ -1,8 +1,9 @@
-"""Tests for parsing Tesseract picture Number controls."""
+""""Tests for parsing Tesseract picture Number controls."""
 
 import unittest
 
 from intg_tesseract.number_parser import parse_number_controls
+from intg_tesseract.number_specs import NUMBER_CONTROL_SPECS
 
 
 class NumberParserTests(unittest.TestCase):
@@ -33,14 +34,14 @@ class NumberParserTests(unittest.TestCase):
         self.assertEqual(controls["midtone_scaling"].value, 0.5)
         self.assertEqual(controls["midtone_scaling"].minimum, 0)
         self.assertEqual(controls["midtone_scaling"].maximum, 1)
-        self.assertEqual(controls["scene_brightness"].step, 0.5)
-        self.assertEqual(controls["midtone_scaling"].step, 1.0)
-        self.assertEqual(controls["midtone_scaling"].decimals, 1)
-        self.assertEqual(controls["depth"].step, 0.5)
-        self.assertEqual(controls["shadow_detail"].step, 0.1)
-        self.assertEqual(controls["deep_lift"].step, 0.25)
-        self.assertEqual(controls["black_floor_limit"].step, 0.01)
-        self.assertEqual(controls["black_floor_speed"].step, 0.25)
+        self.assertEqual(NUMBER_CONTROL_SPECS["scene_brightness"]["step"], 0.5)
+        self.assertEqual(NUMBER_CONTROL_SPECS["midtone_scaling"]["step"], 1.0)
+        self.assertEqual(NUMBER_CONTROL_SPECS["midtone_scaling"]["decimals"], 1)
+        self.assertEqual(NUMBER_CONTROL_SPECS["depth"]["step"], 0.5)
+        self.assertEqual(NUMBER_CONTROL_SPECS["shadow_detail"]["step"], 0.1)
+        self.assertEqual(NUMBER_CONTROL_SPECS["deep_lift"]["step"], 0.25)
+        self.assertEqual(NUMBER_CONTROL_SPECS["black_floor_limit"]["step"], 0.01)
+        self.assertEqual(NUMBER_CONTROL_SPECS["black_floor_speed"]["step"], 0.25)
         self.assertEqual(controls["midtone_contrast"].value, 0)
         self.assertEqual(controls["highlight_brightness"].value, 20)
         self.assertEqual(controls["highlight_dimming"].value, 80)
