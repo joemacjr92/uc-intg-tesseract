@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from collections.abc import Mapping
 from typing import Any
 
 import aiohttp
@@ -54,7 +55,8 @@ class TesseractApiClient:
         self,
         method: str,
         path: str,
-        payload: dict[str, Any] | list[Any] | None = None,
+        params: Mapping[str, str | int | float] | None = None,
+        data: Mapping[str, str | int | float] | str | bytes | None = None,
     ) -> Any:
         """Send one serialized request and return decoded JSON.
 
@@ -78,7 +80,8 @@ class TesseractApiClient:
                 async with self._session.request(
                     normalized_method,
                     url,
-                    json=payload if normalized_method == "POST" else None,
+                    params=params,
+                    data=data if normalized_method == "POST" else None,
                 ) as response:
                     body = await response.text()
                     if response.status < 200 or response.status >= 300:
