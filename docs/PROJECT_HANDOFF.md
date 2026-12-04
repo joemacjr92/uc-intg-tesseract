@@ -22,7 +22,7 @@ Do not use CouchOS repositories as examples for this work.
 - Local project path: `C:\Users\josep\Projects\uc-intg-tesseract`
 - Active development branch: `dev/framework-bootstrap`
 - `main` remains the project baseline; active work belongs on `dev/*`.
-- Latest confirmed branch commit at this handoff: `3c65e18d33690e1fa2a1c020602df4e390e23feb` (update development roadmap).
+- Phase 2 sensor implementation commit: `3c65e18d33690e1fa2a1c020602df4e390e23feb` (22 sensors, lifecycle integration, and tests).
 - Do not publish upstream, merge, release, or deploy without explicit review and approval.
 
 ## 3. Completed foundation
