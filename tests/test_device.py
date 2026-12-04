@@ -5,7 +5,8 @@ from intg_tesseract.config import TesseractConfig
 
 
 class FakeClient:
-    response = {"firmware": "test"}
+    info_response = {"firmware": "test"}
+    events_response = {"last": 0, "state": {"source": "com.example.player"}, "events": []}
     error = None
     closed = False
 
@@ -13,12 +14,17 @@ class FakeClient:
         self.host = host
         self.port = port
 
-    async def request(self, method, path):
+    async def request(self, method, path, params=None):
         assert method == "GET"
-        assert path == "info"
         if self.error:
             raise self.error
-        return self.response
+        if path == "info":
+            assert params is None
+            return self.info_response
+        if path == "events":
+            assert params in ({"since": 0}, {"since": self.events_response["last"]})
+            return self.events_response
+        raise AssertionError(f"Unexpected API path: {path}")
 
     async def close(self):
         type(self).closed = True
@@ -34,11 +40,16 @@ def device_config():
     )
 
 
-@pytest.mark.asyncio
-async def test_device_connect_and_disconnect(monkeypatch, device_config):
-    FakeClient.response = {"firmware": "test"}
+@pytest.fixture(autouse=True)
+def reset_fake_client():
+    FakeClient.info_response = {"firmware": "test"}
+    FakeClient.events_response = {"last": 0, "state": {"source": "com.example.player"}, "events": []}
     FakeClient.error = None
     FakeClient.closed = False
+
+
+@pytest.mark.asyncio
+async def test_device_connect_and_disconnect(monkeypatch, device_config):
     monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
 
     processor = device.TesseractDevice(device_config)
@@ -49,6 +60,7 @@ async def test_device_connect_and_disconnect(monkeypatch, device_config):
     assert processor.log_id == "Test Tesseract"
     assert await processor.connect()
     assert processor.is_connected
+    assert processor.state.source == "com.example.player"
 
     await processor.disconnect()
 
@@ -58,9 +70,21 @@ async def test_device_connect_and_disconnect(monkeypatch, device_config):
 
 @pytest.mark.asyncio
 async def test_device_rejects_unexpected_info_response(monkeypatch, device_config):
-    FakeClient.response = []
-    FakeClient.error = None
-    FakeClient.closed = False
+    FakeClient.info_response = []
+    monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
+
+    processor = device.TesseractDevice(device_config)
+
+    assert not await processor.connect()
+    assert not processor.is_connected
+
+    await processor.disconnect()
+    assert FakeClient.closed
+
+
+@pytest.mark.asyncio
+async def test_device_rejects_malformed_events_response(monkeypatch, device_config):
+    FakeClient.events_response = {"last": "invalid", "state": {}, "events": []}
     monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
 
     processor = device.TesseractDevice(device_config)
@@ -77,7 +101,6 @@ async def test_device_connection_failure(monkeypatch, device_config):
     from intg_tesseract.exceptions import TesseractConnectionError
 
     FakeClient.error = TesseractConnectionError("connection refused")
-    FakeClient.closed = False
     monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
 
     processor = device.TesseractDevice(device_config)
@@ -87,4 +110,3 @@ async def test_device_connection_failure(monkeypatch, device_config):
 
     await processor.disconnect()
     assert FakeClient.closed
-    FakeClient.error = None

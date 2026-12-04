@@ -4,14 +4,15 @@ from ucapi_framework import BaseIntegrationDriver
 
 from intg_tesseract.config import TesseractConfig
 from intg_tesseract.device import TesseractDevice
+from intg_tesseract.sensor import create_sensors
 
 
 class TesseractDriver(BaseIntegrationDriver[TesseractDevice, TesseractConfig]):
-    """Integration driver; entities will be registered in later milestones."""
+    """Tesseract VP integration driver."""
 
     def __init__(self):
         super().__init__(
             device_class=TesseractDevice,
-            entity_classes=[],
+            entity_classes=[lambda config, device: create_sensors(config, device)],
             driver_id="tesseract_vp",
         )
