@@ -135,8 +135,8 @@ async def test_connection_reads_controls_without_writing(config):
 
     assert await processor.connect()
     assert processor.number_control("brightness").value == 0
-    # The API's neutral Depth value (2.5) is presented as 0 on the Remote.
-    assert processor.number_control("depth").value == 0
+    # Depth is read directly from /api/status on its native 0..5 scale.
+    assert processor.number_control("depth").value == 2.5
     assert not any(method == "POST" for method, *_ in FakeClient.requests)
 
     await processor.disconnect()
@@ -168,7 +168,7 @@ async def test_depth_value_is_translated_to_api_scale(config):
     assert await processor.connect()
     entity = create_numbers(config, processor)[-1]
 
-    result = await entity._handle_command(entity, Commands.SET_VALUE, {"value": 1.0})
+    result = await entity._handle_command(entity, Commands.SET_VALUE, {"value": 3.5})
 
     assert result == StatusCodes.OK
     assert FakeClient.requests[-1] == (
@@ -189,11 +189,11 @@ async def test_increment_refreshes_current_value_before_writing(config):
     entity = create_numbers(config, processor)[0]
     FakeClient.requests.clear()
 
-    result = await entity._handle_command(entity, Commands.INCREMENT, {"step": 0.2})
+    result = await entity._handle_command(entity, Commands.INCREMENT, {"step": 1.0})
 
     assert result == StatusCodes.OK
     assert FakeClient.requests[0][0:2] == ("GET", "status")
-    assert FakeClient.requests[-1] == ("POST", "params", None, {"bright_adj": 0.2})
+    assert FakeClient.requests[-1] == ("POST", "params", None, {"bright_adj": 1.0})
 
     await processor.disconnect()
 
