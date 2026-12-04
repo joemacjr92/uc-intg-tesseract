@@ -19,9 +19,9 @@ Six slider-style Number entities expose the Tesseract picture adjustments:
 - Shadows (\`shadow_adj\`)
 - Depth (\`depth_adj\`)
 
-Their current values and API limits are read from \`GET /api/status\`. The controls refresh at a conservative 60-second interval, and increments/decrements first refresh the current value. Explicit slider or stepper commands write only the selected setting through \`POST /api/params\`; connection and state synchronization never write settings. Depth is presented as a signed adjustment with neutral at zero: the API's 0..5 range is offset by 2.5 for the Remote.
+Their current values and API limits are read from \`GET /api/status\`. The controls refresh at a conservative 60-second interval, and increments/decrements first refresh the current value. Explicit slider or stepper commands write only the selected setting through \`POST /api/params\`; connection and state synchronization never write settings. Depth uses the API's native 0..5 range, with 2.5 as its midpoint.
 
-The six controls use the ranges observed in the live API discovery: -5..5 for the first five, and -2.5..2.5 as the user-facing Depth range. Their Number entity options use 0.1 increments.
+The six controls use the ranges observed in the live API discovery: -5..5 for the first five, and 0..5 for Depth. The first five use 1.0 increments; Depth uses 0.5 increments.
 
 ## Technical source of truth
 
