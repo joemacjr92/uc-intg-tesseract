@@ -12,7 +12,7 @@ class NumberParserTests(unittest.TestCase):
             "params": {
                 "bright_adj": 0, "punch_adj": 4, "hl_adj": 2, "colour_adj": 0,
                 "shadow_adj": 0, "depth_adj": 2.5, "scene_bright": 0,
-                "avg_lum": 0.5, "contrast": 0, "hl_lift": 0.2,
+                "avg_lum": 0.5, "contrast": 0, "pop": 0.2, "hl_lift": 0.2,
                 "fall_hl_mod": 0.8, "white_hot": 0.6, "clip_guard": 0.65,
                 "shadow_depth": 0.183, "shadow_keep": 2.06663, "deep_lift": 0.7,
                 "black_auto_nits": 0.1, "black_auto_s": 2,
@@ -20,7 +20,7 @@ class NumberParserTests(unittest.TestCase):
             "limits": {
                 "bright_adj": [-5, 5], "punch_adj": [-5, 5], "hl_adj": [-5, 5],
                 "colour_adj": [-5, 5], "shadow_adj": [-5, 5], "depth_adj": [0, 5],
-                "scene_bright": [-1, 1], "avg_lum": [0, 1], "contrast": [0, 1],
+                "scene_bright": [-1, 1], "avg_lum": [0, 1], "contrast": [0, 1], "pop": [0, 1],
                 "hl_lift": [0, 0.4], "fall_hl_mod": [0, 1], "white_hot": [0, 1],
                 "clip_guard": [0, 2], "shadow_depth": [0, 0.5], "shadow_keep": [0, 50],
                 "deep_lift": [-1, 1.4], "black_auto_nits": [0.02, 0.3],
@@ -49,7 +49,10 @@ class NumberParserTests(unittest.TestCase):
         self.assertEqual(NUMBER_CONTROL_SPECS["black_floor_limit"]["step"], 0.01)
         self.assertEqual(NUMBER_CONTROL_SPECS["black_floor_speed"]["step"], 0.25)
         self.assertEqual(NUMBER_CONTROL_SPECS["white_hot"]["step"], 5.0)
-        self.assertEqual(controls["midtone_contrast"].value, 0)
+        self.assertEqual(controls["midtone_contrast"].value, 20)
+        self.assertEqual(NUMBER_CONTROL_SPECS["midtone_contrast"]["api_key"], "pop")
+        self.assertEqual(NUMBER_CONTROL_SPECS["midtone_contrast"]["api_scale"], 100.0)
+        self.assertEqual(NUMBER_CONTROL_SPECS["midtone_contrast"]["step"], 2.0)
         self.assertEqual(controls["highlight_brightness"].value, 20)
         self.assertEqual(controls["highlight_dimming"].value, 80)
         self.assertEqual(controls["white_hot"].value, 60)
