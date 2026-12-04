@@ -262,8 +262,12 @@ class TesseractDevice(PollingDevice):
             self.push_update()
             return False
 
+        adjustment_direction = spec.get("adjustment_direction", 1)
         target = round(
-            min(state.maximum, max(state.minimum, state.value + direction * float(amount))),
+            min(
+                state.maximum,
+                max(state.minimum, state.value + direction * adjustment_direction * float(amount)),
+            ),
             spec["decimals"],
         )
         if math.isclose(target, state.value, rel_tol=0, abs_tol=1e-8):
