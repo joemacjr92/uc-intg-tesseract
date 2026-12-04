@@ -57,8 +57,8 @@ This document describes the component boundaries used by the integration. Device
 - Playback and input/output signals are read-only sensor entities.
 - Load Profile is a select populated from saved profile names. Its live write behavior is still under investigation.
 - Six Number entities expose Brightness, Punch, Highlights, Highlight Colour, Shadows, and Depth.
-- Number entity bounds and step are static constructor options in the UC framework. They reflect the ranges recorded in live discovery; current values and live API bounds are parsed from /api/status and used to validate commands.
-- Depth is presented as a signed adjustment. The API value is translated by an offset of 2.5 so the neutral API value 2.5 appears as zero.
+- Number entity bounds and step are static constructor options in the UC framework. The first five controls use 1.0 increments; Depth uses 0.5 increments. Current values and live API bounds are parsed from /api/status and used to validate commands.
+- Depth uses the API's native 0..5 scale, with 2.5 as its midpoint.
 - Only an explicit Number entity command sends POST /api/params, and it includes only the selected setting.
 
 ## Initial constraints
