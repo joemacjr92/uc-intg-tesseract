@@ -1,0 +1,35 @@
+{
+  "driver_id": "tesseract_vp",
+  "version": "0.1.0",
+  "min_core_api": "0.22.0",
+  "name": {
+    "en": "Tesseract VP"
+  },
+  "description": {
+    "en": "Integration for monitoring and controlling a Tesseract Video Processor"
+  },
+  "developer": {
+    "name": "Tesseract VP Integration Contributors"
+  },
+  "home_page": "https://github.com/joemacjr92/uc-intg-tesseract",
+  "setup_data_schema": {
+    "title": {
+      "en": "Tesseract VP Setup"
+    },
+    "settings": [
+      {
+        "id": "info",
+        "label": {
+          "en": "Connection information"
+        },
+        "field": {
+          "label": {
+            "value": {
+              "en": "Enter the IP address or hostname and HTTP port of your Tesseract VP."
+            }
+          }
+        }
+      }
+    ]
+  }
+}
