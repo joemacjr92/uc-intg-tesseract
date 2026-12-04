@@ -33,16 +33,22 @@ class TesseractApiClient:
         """Return the API base URL without exposing the session."""
         return self._base_url
 
-    async def open(self) -> None:
-        """Create the shared HTTP session if it is not already open."""
+    async def _open_unlocked(self) -> None:
+        """Create the shared HTTP session; caller must hold the request lock."""
         if self._session is None or self._session.closed:
             self._session = aiohttp.ClientSession(timeout=self._timeout)
 
+    async def open(self) -> None:
+        """Create the shared HTTP session if it is not already open."""
+        async with self._request_lock:
+            await self._open_unlocked()
+
     async def close(self) -> None:
-        """Close the shared HTTP session."""
-        if self._session is not None and not self._session.closed:
-            await self._session.close()
-        self._session = None
+        """Close the shared HTTP session after any active request finishes."""
+        async with self._request_lock:
+            if self._session is not None and not self._session.closed:
+                await self._session.close()
+            self._session = None
 
     async def request(
         self,
@@ -63,11 +69,11 @@ class TesseractApiClient:
         if path.startswith("/") or "://" in path or ".." in path.split("/"):
             raise ValueError("API path must be relative to the API base path")
 
-        await self.open()
-        assert self._session is not None
         url = self._base_url + path
 
         async with self._request_lock:
+            await self._open_unlocked()
+            assert self._session is not None
             try:
                 async with self._session.request(
                     normalized_method,
