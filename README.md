@@ -1,19 +1,19 @@
 # Tesseract Video Processor — Unfolded Circle Integration
 
-An integration for controlling and monitoring a Tesseract Video Processor from an Unfolded Circle Remote.
+An integration for monitoring and controlling a Tesseract Video Processor from an Unfolded Circle Remote.
 
 ## Project status
 
-**Framework bootstrap — not yet a functional device integration.**
+**Runtime foundation — not yet a feature-complete integration.**
 
-The repository contains the Python project foundation and a small, testable HTTP transport layer. Device state interpretation, event handling, entities, and controls are pending validation against real Tesseract API responses.
+The repository now includes the Unfolded Circle driver entry point, setup flow, device connection shell, shared HTTP client, and CI. Device state interpretation, event handling, entities, and controls are pending validation against real Tesseract API responses.
 
 ## Technical source of truth
 
-- API.md: supplied Tesseract HTTP API reference. Documented behavior must be checked against real device responses before it defines state or controls.
-- HTP-1 integration: https://github.com/joemacjr92/uc-intg-monoprice-htp1
-- Fire TV integration: https://github.com/mase1981/uc-intg-firetv
-- UC simulator: https://github.com/joemacjr92/uc-simulator
+- [API.md](API.md): supplied Tesseract HTTP API reference. Documented behavior must be checked against real device responses before it defines state or controls.
+- [HTP-1 integration](https://github.com/joemacjr92/uc-intg-monoprice-htp1): primary reference for UC driver structure, state ownership, entity boundaries, and tests.
+- [Fire TV integration](https://github.com/mase1981/uc-intg-firetv): reference for HTTP client and connection lifecycle patterns.
+- [UC simulator](https://github.com/joemacjr92/uc-simulator): reference for testing Unfolded Circle entity behavior.
 
 Only Unfolded Circle integration projects are relevant to this repository.
 
@@ -34,20 +34,21 @@ On Windows PowerShell, activate the environment with .venv\Scripts\Activate.ps1.
 
     intg_tesseract/
         __init__.py
+        __main__.py
         api_client.py
         config.py
         device.py
-        exceptions.py
+        driver.py
         events.py
+        exceptions.py
+        probe.py
+        setup_flow.py
         state.py
         state_parser.py
+    driver.json
+    Dockerfile
     tests/
-        test_api_client.py
-        test_config.py
-        test_state_parser.py
     docs/
-        ARCHITECTURE.md
-        DEVELOPMENT.md
 
 ## Branch policy
 
