@@ -1,7 +1,8 @@
 import pytest
 
-from intg_tesseract.config import TesseractConfig
 from intg_tesseract import device
+
+from intg_tesseract.config import TesseractConfig
 
 
 INFO_RESPONSE = {
