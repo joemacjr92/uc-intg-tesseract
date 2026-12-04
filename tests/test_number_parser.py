@@ -10,7 +10,7 @@ class NumberParserTests(unittest.TestCase):
     def test_parses_all_picture_controls_and_converts_percentages(self):
         response = {
             "params": {
-                "bright_adj": 0, "punch_adj": 4, "hl_adj": 0, "colour_adj": 0,
+                "bright_adj": 0, "punch_adj": 4, "hl_adj": 2, "colour_adj": 0,
                 "shadow_adj": 0, "depth_adj": 2.5, "scene_bright": 0,
                 "avg_lum": 0.5, "contrast": 0, "hl_lift": 0.2,
                 "fall_hl_mod": 0.8, "white_hot": 0.6, "clip_guard": 0.65,
@@ -32,6 +32,10 @@ class NumberParserTests(unittest.TestCase):
 
         self.assertEqual(len(controls), 18)
         self.assertEqual(controls["midtone_scaling"].value, 0.5)
+        self.assertEqual(controls["highlights"].value, -2)
+        self.assertEqual(controls["highlights"].minimum, -5)
+        self.assertEqual(controls["highlights"].maximum, 5)
+        self.assertEqual(NUMBER_CONTROL_SPECS["highlights"]["api_scale"], -1.0)
         self.assertEqual(controls["midtone_scaling"].minimum, 0)
         self.assertEqual(controls["midtone_scaling"].maximum, 1)
         self.assertEqual(NUMBER_CONTROL_SPECS["scene_brightness"]["step"], 0.5)
