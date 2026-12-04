@@ -41,7 +41,8 @@
 - [x] Read Number entity values and API limits from GET /api/status; refresh every 60 seconds without coupling failures to playback monitoring.
 - [x] Write an individual parameter through POST /api/params only after an explicit Number entity command.
 - [x] Present Depth on the API's native 0..5 scale, with 2.5 as its midpoint.
-- [ ] Validate the six Number entities in the UC simulator, including live initial values and the 1.0/0.5 increment sizes. Manually verify a selected control on the live Tesseract.
+- [x] Validate all six Number entities in the UC simulator, including initial values, 1.0 increments for the first five controls, 0.5 increments for Depth, and successful adjustment commands.
+- [ ] User-controlled hardware validation of a selected Number control on the live Tesseract.
 - [ ] Validate Load Profile selection in the UC simulator and against the live processor.
 - [x] Add unit tests for API transport, setup probe, state parsing, event parsing, device lifecycle, Number entity parsing and command behavior.
 - [ ] Complete broader hardware-state validation, documentation, and packaging.
