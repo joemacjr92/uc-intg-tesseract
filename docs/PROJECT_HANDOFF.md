@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-04  
 **Repository:** https://github.com/joemacjr92/uc-intg-tesseract  
 **Active branch:** \`dev/framework-bootstrap\`  
-**Current scope:** 22 read-only sensors, one Load Profile select, and six tone-mapping Number entities.
+**Current Remote scope:** 22 read-only sensors and six tone-mapping Number entities. Load Profile selector code remains in the repository but is not exposed to the Remote.
 
 ## 1. Project goal and boundaries
 
@@ -50,7 +50,7 @@ Important module boundaries:
 - \`signal_state.py\` / \`signal_parser.py\`: typed input/output signal state and validation.
 - \`number_specs.py\` / \`number_parser.py\`: user-facing tone-control definitions and parsing of live values/ranges.
 - \`sensor.py\`: UC read-only sensor entities and state synchronization.
-- \`selector.py\`: saved-profile select entity.
+- \`selector.py\`: retained saved-profile select entity implementation; deliberately not registered with the Remote.
 - \`number.py\`: UC tone-mapping Number entities and explicit command validation.
 - \`driver.py\`: UC driver/entity registration.
 - \`probe.py\` and \`setup_flow.py\`: setup-time device connectivity check and configuration.
@@ -121,9 +121,9 @@ The existing playback sensor named **Output Mode** remains unchanged. The new AP
 
 ## 6. Phase 3 — Load Profile select
 
-**Status: select entity implemented; live command remains unresolved.**
+**Status: selector implementation retained but hidden from the Remote; live command remains unresolved.**
 
-The Remote exposes one select entity named **Load Profile**. Its options are read from \`GET /api/presets\` when the device connects. Selecting an available option sends \`POST /api/presets\` with \`action=load\` and the selected \`name\`.
+The Load Profile selector implementation remains in \`selector.py\`, with its supporting device and parser code, but the driver no longer registers it as a Remote entity. It is therefore not visible or usable on the Remote. The code is retained so the unresolved API behavior can be revisited without reconstructing the feature.
 
 - Profile names are refreshed on connection; a failed preset-list request does not take the monitoring device offline.
 - No POST occurs during entity creation, state synchronization, or connection.
@@ -132,7 +132,7 @@ The Remote exposes one select entity named **Load Profile**. Its options are rea
 
 ### Known live-device issue
 
-The user tested selecting Profile 1 and Profile 2. The command reached the handler and received HTTP 200, but the API response was \`{"ok":false,"error":"give the preset a name"}\`. The current branch sends \`action\` and \`name\` in the query string. The official demo API handler inspected in \`Javbomb/tesseract-vp\` reads these fields from a form body, but that demo is not proof of the live firmware implementation. The command contract must be resolved before claiming this select loads profiles. The current implementation also needs to avoid publishing a selected profile as successful when the API response says \`ok:false\`.
+The user tested selecting Profile 1 and Profile 2 before the selector was hidden. The command reached the handler and received HTTP 200, but the API response was \`{"ok":false,"error":"give the preset a name"}\`. The current code sends \`action\` and \`name\` in the query string. The official demo API handler inspected in \`Javbomb/tesseract-vp\` reads these fields from a form body, but that demo is not proof of the live firmware implementation. The command contract remains unresolved. The selector is intentionally not exposed until that issue is resolved.
 
 ## 7. Phase 4 — tone-mapping Number entities
 
@@ -217,4 +217,4 @@ The API reference and discovery notes are complementary: use the API reference f
 
 ## 11. Immediate next action
 
-The six Number entities are implemented, CI-verified, and validated by the user in the UC simulator. The next validation step, if desired, is a user-approved test of one selected Number control against the live Tesseract. Keep the Load Profile API error tracked separately; do not conflate it with the Number entity work.
+The Load Profile selector has been removed from Remote entity registration while its implementation and tests remain intact. The six Number entities are implemented, CI-verified, and validated by the user in the UC simulator. Keep the unresolved Load Profile API behavior tracked separately; do not conflate it with Number entity work.
