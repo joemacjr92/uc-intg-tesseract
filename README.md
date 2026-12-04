@@ -4,11 +4,11 @@ An integration for monitoring and controlling a Tesseract Video Processor from a
 
 ## Project status
 
-**Implemented:** 22 read-only sensors, one Load Profile select, and six tone-mapping Number entities. All six Number entities have been validated in the UC simulator, including their initial values and adjustment behavior.
+**Implemented:** 22 read-only sensors and six tone-mapping Number entities. All six Number entities have been validated in the UC simulator, including their initial values and adjustment behavior. The Load Profile selector implementation is retained in the codebase but is not registered with the Remote.
 
 The 22 sensors cover playback state and separate input/output signal information. Playback state is polled from the incremental event endpoint every two seconds; signal information is refreshed independently every 30 seconds.
 
-The Load Profile select reads saved profile names from \`GET /api/presets\`. Its live load command remains under investigation: the current live-device test returned an API-level error despite HTTP 200, so do not treat a selected option as proof that the profile loaded.
+The Load Profile selector code remains available for future work, but it is intentionally not exposed as a Remote entity. Its live load command remains unresolved: an earlier live-device test returned an API-level error despite HTTP 200.
 
 Six slider-style Number entities expose the Tesseract picture adjustments:
 
