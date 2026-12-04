@@ -122,7 +122,7 @@ NUMBER_CONTROL_SPECS = {
         "maximum": 100.0,
         "api_offset": 0.0,
         "api_scale": 100.0,
-        "step": 1.0,
+        "step": 5.0,
         "decimals": 0,
     },
     "clip_guard": {
