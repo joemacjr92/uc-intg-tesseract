@@ -1,0 +1,60 @@
+"""Tests for parsing Tesseract picture Number controls."""
+
+import unittest
+
+from intg_tesseract.number_parser import parse_number_controls
+
+
+class NumberParserTests(unittest.TestCase):
+    def test_parses_all_picture_controls_and_converts_percentages(self):
+        response = {
+            "params": {
+                "bright_adj": 0, "punch_adj": 4, "hl_adj": 0, "colour_adj": 0,
+                "shadow_adj": 0, "depth_adj": 2.5, "scene_bright": 0,
+                "avg_lum": 0.5, "contrast": 0, "hl_lift": 0.2,
+                "fall_hl_mod": 0.8, "white_hot": 0.6, "clip_guard": 0.65,
+                "shadow_depth": 0.183, "shadow_keep": 2.06663, "deep_lift": 0.7,
+                "black_auto_nits": 0.1, "black_auto_s": 2,
+            },
+            "limits": {
+                "bright_adj": [-5, 5], "punch_adj": [-5, 5], "hl_adj": [-5, 5],
+                "colour_adj": [-5, 5], "shadow_adj": [-5, 5], "depth_adj": [0, 5],
+                "scene_bright": [-1, 1], "avg_lum": [0, 1], "contrast": [0, 1],
+                "hl_lift": [0, 0.4], "fall_hl_mod": [0, 1], "white_hot": [0, 1],
+                "clip_guard": [0, 2], "shadow_depth": [0, 0.5], "shadow_keep": [0, 50],
+                "deep_lift": [-1, 1.4], "black_auto_nits": [0.02, 0.3],
+                "black_auto_s": [0.25, 8],
+            },
+        }
+
+        controls = parse_number_controls(response)
+
+        self.assertEqual(len(controls), 18)
+        self.assertEqual(controls["midtone_scaling"].value, 0.5)
+        self.assertEqual(controls["midtone_contrast"].value, 0)
+        self.assertEqual(controls["highlight_brightness"].value, 20)
+        self.assertEqual(controls["highlight_dimming"].value, 80)
+        self.assertEqual(controls["white_hot"].value, 60)
+        self.assertEqual(controls["clip_guard"].value, 65)
+        self.assertEqual(controls["shadow_depth"].value, 18.3)
+        self.assertEqual(controls["shadow_detail"].value, 2.1)
+        self.assertEqual(controls["deep_lift"].value, 0.7)
+        self.assertEqual(controls["black_floor_limit"].value, 0.1)
+        self.assertEqual(controls["black_floor_speed"].value, 2.0)
+        self.assertEqual(controls["clip_guard"].maximum, 200)
+
+    def test_omits_individually_invalid_controls(self):
+        response = {
+            "params": {"bright_adj": 0, "hl_lift": float("nan")},
+            "limits": {"bright_adj": [-5, 5], "hl_lift": [0, 0.4]},
+        }
+        controls = parse_number_controls(response)
+        self.assertEqual(set(controls), {"brightness"})
+
+    def test_requires_status_objects(self):
+        with self.assertRaises(ValueError):
+            parse_number_controls({"params": {}, "limits": []})
+
+
+if __name__ == "__main__":
+    unittest.main()

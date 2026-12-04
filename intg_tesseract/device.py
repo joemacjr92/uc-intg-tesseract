@@ -210,7 +210,7 @@ class TesseractDevice(PollingDevice):
             return False
 
         value = round(float(value), spec["decimals"])
-        api_value = value + spec["api_offset"]
+        api_value = value / spec["api_scale"] + spec["api_offset"]
         try:
             response = await self._client.request(
                 "POST",

@@ -3,7 +3,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/joemacjr92/uc-intg-tesseract?style=flat-square)](https://github.com/joemacjr92/uc-intg-tesseract/releases)
 [![GitHub Issues](https://img.shields.io/github/issues/joemacjr92/uc-intg-tesseract?style=flat-square)](https://github.com/joemacjr92/uc-intg-tesseract/issues)
 
-Monitor and adjust your Tesseract Video Processor directly from an Unfolded Circle Remote 2 or Remote 3. The integration brings playback and HDMI signal information into the Remote and provides six live Number controls for the Tesseract's tone-mapping settings.
+Monitor and adjust your Tesseract Video Processor directly from an Unfolded Circle Remote 2 or Remote 3. The integration brings playback and HDMI signal information into the Remote and provides eighteen live Number controls for the Tesseract's picture settings.
 
 The integration reads the current settings from the processor, keeps the Remote entities synchronized with the device, and sends adjustments back to the Tesseract when you operate the controls.
 
@@ -11,7 +11,7 @@ The integration reads the current settings from the processor, keeps the Remote 
 
 ### Tone-mapping controls
 
-Adjust the Tesseract's picture-processing settings directly from the Remote using six Number entities:
+Adjust the Tesseract's picture-processing settings directly from the Remote using eighteen Number entities:
 
 | Control | Range | Step |
 |---|---:|---:|
@@ -21,6 +21,20 @@ Adjust the Tesseract's picture-processing settings directly from the Remote usin
 | Highlight Colour | -5 to +5 | 1 |
 | Shadows | -5 to +5 | 1 |
 | Depth | 0 to 5 | 0.5 |
+| Scene Brightness | -1 to +1 | 0.01 |
+| Mid-tone Scaling | 0 to 1 (API scale) | 0.01 |
+| Mid-tone Contrast | 0 to 100% | 1% |
+| Highlight Brightness | 0 to 40% | 1% |
+| Highlight Dimming | 0 to 100% | 1% |
+| White-hot | 0 to 100% | 1% |
+| Clip Guard | 0 to 200% | 1% |
+| Shadow Depth | 0 to 50% | 0.1% |
+| Shadow Detail | 0 to 50 (API range) | 0.1 |
+| Deep Lift | -1 to +1.4 stops | 0.01 |
+| Auto Black Floor Limit | 0.02 to 0.30 nits | 0.01 |
+| Auto Black Floor Speed | 0.25 to 8 seconds | 0.05 |
+
+The API discovery data identifies Mid-tone Scaling as a normalized 0..1 value. Its conversion to the UI's stop-based display has not yet been established, so this entity deliberately exposes the documented API scale rather than inventing a stops conversion.
 
 The controls are read/write:
 
@@ -174,7 +188,7 @@ A stable IP address or DHCP reservation is recommended.
 
 The integration tests the connection using the supplied address and port before saving the configuration. If the connection test fails, check the address, port, network routing, and firewall rules, then try again.
 
-After setup, the integration creates the playback sensors, input/output signal sensors, and six tone-mapping Number entities.
+After setup, the integration creates the playback sensors, input/output signal sensors, and eighteen picture Number entities.
 
 ## Using the integration
 
@@ -186,7 +200,7 @@ The two groups update independently. A temporary problem retrieving signal detai
 
 ### Adjusting tone mapping
 
-Open the Tesseract Number entities on the Remote to adjust Brightness, Punch, Highlights, Highlight Colour, Shadows, or Depth.
+Open the Tesseract Number entities on the Remote to adjust the eighteen supported picture controls.
 
 - Move the slider to set a value directly.
 - Use the increment/decrement controls for step-by-step adjustments.

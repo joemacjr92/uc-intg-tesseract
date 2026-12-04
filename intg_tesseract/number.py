@@ -129,7 +129,7 @@ class TesseractNumber(NumberEntity):
 
 
 def create_numbers(config: "TesseractConfig", device: "TesseractDevice") -> list[TesseractNumber]:
-    """Create the six supported Tesseract tone-mapping controls."""
+    """Create all supported Tesseract picture Number controls."""
     return [
         TesseractNumber(
             f"number.{config.identifier}.{control}",
