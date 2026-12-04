@@ -206,9 +206,12 @@ class TesseractDevice(PollingDevice):
         spec = NUMBER_CONTROL_SPECS[control]
         if state is None or not state.minimum <= value <= state.maximum:
             return False
-        if not _is_step_multiple(value, state.minimum, spec["step"]):
-            return False
 
+        # The advertised step controls the Remote's increment/decrement size;
+        # it is not a grid origin for absolute values. Tesseract can report
+        # legitimate current values (for example Deep Lift 0.70) that do not
+        # align to a grid anchored at the minimum. Rejecting off-grid values
+        # here prevents both slider writes and relative adjustments from working.
         value = round(float(value), spec["decimals"])
         api_value = value / spec["api_scale"] + spec["api_offset"]
         try:
