@@ -43,7 +43,11 @@ def device_config():
 @pytest.fixture(autouse=True)
 def reset_fake_client():
     FakeClient.info_response = {"firmware": "test"}
-    FakeClient.events_response = {"last": 0, "state": {"source": "com.example.player"}, "events": []}
+    FakeClient.events_response = {
+        "last": 0,
+        "state": {"source": "com.example.player"},
+        "events": [],
+    }
     FakeClient.error = None
     FakeClient.closed = False
 
@@ -66,6 +70,28 @@ async def test_device_connect_and_disconnect(monkeypatch, device_config):
 
     assert not processor.is_connected
     assert FakeClient.closed
+
+
+@pytest.mark.asyncio
+async def test_device_polls_incremental_state(monkeypatch, device_config):
+    monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
+    processor = device.TesseractDevice(device_config)
+
+    assert await processor.connect()
+    assert processor.state.source == "com.example.player"
+
+    FakeClient.events_response = {
+        "last": 1,
+        "state": {"source": "org.xbmc.kodi.fel", "playing": "yes"},
+        "events": [{"id": 1, "type": "source", "value": "org.xbmc.kodi.fel"}],
+    }
+    await processor.poll_device()
+
+    assert processor.state.source == "org.xbmc.kodi.fel"
+    assert processor.state.playing == "yes"
+    assert processor._event_cursor == 1
+
+    await processor.disconnect()
 
 
 @pytest.mark.asyncio
