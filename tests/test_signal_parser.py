@@ -16,8 +16,8 @@ def info_payload():
             "decoder": "ammvdec_h264-00",
             "hdr": "SDR",
             "fel": 0,
-            "process": "decoder",
-            "file": "sample.ts",
+            "process": "test-process",
+            "file": "test-file",
             "colour": "BT.709",
             "gamut": "BT.709",
             "future_input_field": {"kept": True},
@@ -62,11 +62,9 @@ def test_parse_info_keeps_input_and_output_separate(info_payload):
     assert state.output.colour == "BT.2020"
 
 
-def test_parse_info_preserves_scalar_types_nulls_and_raw_payload(info_payload):
+def test_parse_info_preserves_scalar_types_and_raw_payload(info_payload):
     state = parse_info(info_payload)
 
-    assert state.playing is True
-    assert state.md_frames == 1
     assert state.input.width == 1280
     assert isinstance(state.input.width, int)
     assert state.input.fps == "59.963"
@@ -74,6 +72,7 @@ def test_parse_info_preserves_scalar_types_nulls_and_raw_payload(info_payload):
     assert state.raw_info is not info_payload
     assert state.raw_info["input"]["future_input_field"] == {"kept": True}
     assert state.raw_info["future_root_field"] == "retained"
+    assert state.raw_info["last"] == {"source": "preserved without interpretation"}
 
 
 def test_parse_info_preserves_nested_hdcp_object(info_payload):

@@ -42,14 +42,16 @@ OUTPUT_FIELDS = (
 )
 
 
-def _parse_scalar_fields(section: dict[str, Any], fields: tuple[str, ...], section_name: str) -> dict[str, SignalValue]:
+def _parse_scalar_fields(
+    section: dict[str, Any],
+    fields: tuple[str, ...],
+    section_name: str,
+) -> dict[str, SignalValue]:
     """Validate known scalar fields while leaving unknown API additions untouched."""
     values: dict[str, SignalValue] = {}
     for field in fields:
         value = section.get(field)
-        if value is not None and (
-            isinstance(value, bool) is False and not isinstance(value, (str, int, float))
-        ):
+        if value is not None and not isinstance(value, (str, int, float, bool)):
             raise ValueError(
                 f"Tesseract /api/info {section_name}.{field} must be a scalar value"
             )
@@ -62,6 +64,7 @@ def parse_info(payload: Any) -> TesseractSignalState:
 
     The API's observed scalar types are retained rather than coerced. Missing and
     null fields remain unknown, and the complete original response is preserved.
+    Other top-level fields are intentionally left uninterpreted.
     """
     if not isinstance(payload, dict):
         raise ValueError("Tesseract info response must be a JSON object")
@@ -80,11 +83,8 @@ def parse_info(payload: Any) -> TesseractSignalState:
     if hdcp is not None and not isinstance(hdcp, dict):
         raise ValueError("Tesseract /api/info output.hdcp must be a JSON object")
 
-    top_values = _parse_scalar_fields(payload, ("playing", "last", "md_frames"), "root")
-
     return TesseractSignalState(
         input=InputSignalState(**input_values),
         output=OutputSignalState(**output_values, hdcp=deepcopy(hdcp)),
-        **top_values,
         raw_info=deepcopy(payload),
     )
