@@ -15,11 +15,14 @@
 
 ## API validation
 
-- [ ] Capture /api/info, /api/status, /api/hdmi, and documented collections.
-- [ ] Capture events while content is active.
-- [ ] Compare HDR, SDR, and disconnected states.
-- [ ] Verify event cursor behavior, retention, and recovery.
-- [ ] Record confirmed values, optional fields, and numeric limits.
+- [x] Capture /api/info, /api/status, /api/hdmi, and documented collections.
+- [x] Capture an initial /api/events response and representative event payloads.
+- [x] Record the first live device's status shape, current parameters, limits, and defaults.
+- [ ] Capture /api/info, /api/status, and /api/events during HDR10, Dolby Vision, paused, and no-playback states.
+- [ ] Verify event cursor behavior, retention, and recovery under real transitions/disconnection.
+- [ ] Determine enum labels and semantics for settings considered for control entities.
+- [x] Record presets, profiles, scenes, rules, health, and app-list responses.
+- [x] Record CEC response structure; defer CEC implementation/discovery unless a concrete use case requires it.
 
 ## Integration behavior
 
