@@ -82,8 +82,8 @@ NUMBER_CONTROL_SPECS = {
         "maximum": 1.0,
         "api_offset": 0.0,
         "api_scale": 1.0,
-        "step": 0.01,
-        "decimals": 2,
+        "step": 0.5,
+        "decimals": 1,
     },
     "midtone_contrast": {
         "label": "Mid-tone Contrast",
