@@ -48,6 +48,7 @@ class NumberParserTests(unittest.TestCase):
         self.assertEqual(NUMBER_CONTROL_SPECS["deep_lift"]["step"], 0.25)
         self.assertEqual(NUMBER_CONTROL_SPECS["black_floor_limit"]["step"], 0.01)
         self.assertEqual(NUMBER_CONTROL_SPECS["black_floor_speed"]["step"], 0.25)
+        self.assertEqual(NUMBER_CONTROL_SPECS["white_hot"]["step"], 5.0)
         self.assertEqual(controls["midtone_contrast"].value, 0)
         self.assertEqual(controls["highlight_brightness"].value, 20)
         self.assertEqual(controls["highlight_dimming"].value, 80)
