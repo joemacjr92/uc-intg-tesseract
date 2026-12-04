@@ -14,5 +14,4 @@ class TesseractDriver(BaseIntegrationDriver[TesseractDevice, TesseractConfig]):
             device_class=TesseractDevice,
             entity_classes=[],
             driver_id="tesseract_vp",
-            require_connection_before_registry=True,
         )
