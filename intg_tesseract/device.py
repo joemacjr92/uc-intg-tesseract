@@ -9,6 +9,7 @@ from intg_tesseract.api_client import TesseractApiClient
 from intg_tesseract.config import TesseractConfig
 from intg_tesseract.events import parse_event_batch
 from intg_tesseract.exceptions import TesseractResponseError
+from intg_tesseract.preset_parser import parse_presets
 from intg_tesseract.signal_parser import parse_info
 from intg_tesseract.signal_state import TesseractSignalState
 
@@ -26,6 +27,8 @@ class TesseractDevice(PollingDevice):
         self._client = TesseractApiClient(device_config.host, device_config.port)
         self._event_cursor: int | None = None
         self._signal_state: TesseractSignalState | None = None
+        self._presets: list[str] = []
+        self._selected_preset = ""
         self._next_info_refresh = 0.0
         # PollingDevice emits CONNECTED only after its polling task is active.
         # Coordinator entities are skipped by the framework's connected handler,
@@ -54,6 +57,16 @@ class TesseractDevice(PollingDevice):
         return self._device_config.name
 
     @property
+    def presets(self) -> list[str]:
+        """Return the saved profile names available to the Remote."""
+        return list(self._presets)
+
+    @property
+    def selected_preset(self) -> str:
+        """Return the profile most recently loaded through this integration."""
+        return self._selected_preset
+
+    @property
     def signal_state(self) -> TesseractSignalState | None:
         """Return the most recently loaded /api/info signal snapshot."""
         return self._signal_state
@@ -78,11 +91,43 @@ class TesseractDevice(PollingDevice):
         batch = parse_event_batch(response)
         self._state = batch.state
         self._event_cursor = batch.last
+        await self._refresh_presets()
         _LOG.info(
             "[%s] Initial playback state loaded (event cursor %d)",
             self.name,
             self._event_cursor,
         )
+
+    async def _refresh_presets(self) -> None:
+        """Refresh saved profile names; preset-list failures do not break monitoring."""
+        try:
+            response = await self._client.request("GET", "presets")
+            self._presets = parse_presets(response)
+            if self._selected_preset not in self._presets:
+                self._selected_preset = ""
+        except Exception:
+            self._presets = []
+            self._selected_preset = ""
+            _LOG.warning("[%s] Unable to load saved profiles from /api/presets", self.name, exc_info=True)
+
+    async def load_preset(self, name: str) -> bool:
+        """Load one saved profile after an explicit Remote selection."""
+        if not self.is_connected or not isinstance(name, str) or name not in self._presets:
+            return False
+        try:
+            await self._client.request(
+                "POST",
+                "presets",
+                data={"action": "load", "name": name},
+            )
+        except Exception:
+            _LOG.error("[%s] Unable to load profile %s", self.name, name, exc_info=True)
+            return False
+
+        self._selected_preset = name
+        self.push_update()
+        _LOG.info("[%s] Loaded profile %s", self.name, name)
+        return True
 
     async def _refresh_signal_info_if_due(self) -> None:
         """Refresh signal metadata without coupling its failures to playback health."""
@@ -141,6 +186,8 @@ class TesseractDevice(PollingDevice):
         finally:
             self._state = None
             self._signal_state = None
+            self._presets = []
+            self._selected_preset = ""
             self._event_cursor = None
             self._next_info_refresh = 0.0
             await self._client.close()

@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-04  
 **Repository:** https://github.com/joemacjr92/uc-intg-tesseract  
 **Active branch:** `dev/framework-bootstrap`  
-**Current scope:** read-only monitoring; no Tesseract settings writes or controls.
+**Current scope:** 22 read-only monitoring sensors plus one explicit Load Profile select control.
 
 ## 1. Project goal and boundaries
 
@@ -92,7 +92,7 @@ Eleven read-only sensors are registered:
 
 ## 5. Phase 2 — input/output signal monitoring
 
-**Status: implemented; live sensor values confirmed; fresh-start synchronization fix awaiting simulator validation.**
+**Status: implemented; live signal values and fresh-start synchronization confirmed in the simulator.**
 
 The signal model must keep input and output separate. The live capture showed a 1280×720 SDR BT.709 input while the output was 3840×2160 SDR BT.2020 with BT.709 gamut. Combining them into one generic signal entity would lose important information.
 
@@ -117,8 +117,6 @@ The existing playback sensor named **Output Mode** remains unchanged. The new AP
 - Missing/null signal fields display as unknown; disconnected devices report unavailable.
 - User confirmed all 22 sensors work and show live values after reconnecting the driver in the simulator. That manual reconnect exposed a missing initial state notification.
 
-**Total: 22 sensors** (11 playback + 11 signal).
-
 ### Initial entity synchronization
 
 The pinned `ucapi-framework==1.10.0` source confirms the lifecycle:
@@ -126,21 +124,30 @@ The pinned `ucapi-framework==1.10.0` source confirms the lifecycle:
 1. `PollingDevice.connect()` calls `establish_connection()`.
 2. It then starts its polling task.
 3. Only after the task is active does it emit `DeviceEvents.CONNECTED`.
-4. The framework's `on_device_connected()` deliberately skips entities that override `sync_state()` (the coordinator pattern), expecting the device to call `push_update()`.
+4. The framework's `BaseIntegrationDriver.on_device_connected()` deliberately skips entities that override `sync_state()` (the coordinator pattern), expecting the device to call `push_update()`.
 
 Tesseract had loaded both initial snapshots in `establish_connection()` but did not publish an update after the framework marked it connected. A `push_update()` from inside `establish_connection()` would be too early because `is_connected` is still false.
 
 The fix registers a synchronous `DeviceEvents.CONNECTED` listener in `TesseractDevice`. It publishes one update after the polling task is active, allowing subscribed playback and signal sensors to synchronize with valid initial state. It adds no API requests and does not change either polling interval. Regression coverage exercises initial signal sensor synchronization and reconnect.
 
-**Next:** pull the latest branch, run CI/local tests, then restart the driver in the UC simulator without manually disconnecting/reconnecting it. Confirm all 22 sensors show values on the first connection. Do not mark fresh-start simulator validation complete until this passes.
+## 6. Phase 3 — Load Profile select
 
-## 6. Later phases / deferred scope
+**Status: implemented; live-device and simulator validation pending.**
+
+The Remote exposes one select entity named **Load Profile**. Its options are read from `GET /api/presets` when the device connects. Selecting an available option sends `POST /api/presets` with `action=load` and the selected `name`. The operation uses the shared serialized HTTP client.
+
+- Profile names are refreshed on connection; a failed preset-list request does not take the monitoring device offline.
+- The select reports the last profile loaded through this integration as its current option. The API contract does not document a current-loaded-profile field, so this is not presented as authoritative state after reconnect or external changes.
+- No POST occurs during entity creation, state synchronization, or connection. A POST is sent only in response to an explicit `SELECT_OPTION` command.
+- Source-category profile assignments (`game`, `hdmi`, `film`, `video`, `sdr`) are intentionally excluded; they are setup configuration rather than a Remote-use control.
+- Individual preset parameters are not exposed.
+
+### Deferred scope
 
 - Selected read-only tone-mapping diagnostics from `GET /api/status`.
 - Additional HDMI input details from `GET /api/hdmi`, if useful and not redundant with `/api/info`.
-- Consider controls only after agreeing on the exact UC entity model, enum labels, limits, write semantics, and state-convergence behavior.
-- No settings POST operations are currently implemented or authorized by this handoff.
-- CEC, scenes, rules, presets, profiles, webhooks, and other API families are documented/discovered but not part of the current implementation scope. Do not expand into them without a concrete use case and explicit prioritization.
+- Tone-mapping parameter controls require a separate agreed scope and command design.
+- CEC, scenes, rules, webhooks, and other API families remain deferred. Do not expand into them without a concrete use case and explicit prioritization.
 
 ## 7. Tesseract API and live-device facts
 
@@ -179,4 +186,4 @@ The API reference and discovery notes are complementary: use the API reference f
 
 ## 10. Immediate next action
 
-Pull the latest `dev/framework-bootstrap` commits, run tests/CI, and validate fresh-start synchronization in the UC simulator. The expected result is that all 22 sensors display their current values without a manual driver reconnect.
+Pull the latest `dev/framework-bootstrap` commit, run tests/CI, and validate the Load Profile select in the UC simulator and against the live Tesseract. Confirm the three saved profiles appear as options and that selecting one loads it. Also confirm the existing 22 sensors remain populated on a fresh driver start.

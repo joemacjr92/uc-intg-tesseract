@@ -46,6 +46,8 @@ class FakeClient:
     events_response = {"last": 0, "state": {"source": "com.example.player"}, "events": []}
     error = None
     info_error = None
+    preset_response = {"presets": [{"name": "Profile 1"}, {"name": "Profile 2"}]}
+    requests = []
     info_requests = 0
     closed = False
 
@@ -53,7 +55,12 @@ class FakeClient:
         self.host = host
         self.port = port
 
-    async def request(self, method, path, params=None):
+    async def request(self, method, path, params=None, data=None):
+        type(self).requests.append((method, path, params, data))
+        if path == "presets" and method == "GET":
+            return self.preset_response
+        if path == "presets" and method == "POST":
+            return {"ok": True}
         assert method == "GET"
         if path == "info":
             type(self).info_requests += 1
@@ -91,6 +98,8 @@ def reset_fake_client():
     }
     FakeClient.error = None
     FakeClient.info_error = None
+    FakeClient.preset_response = {"presets": [{"name": "Profile 1"}, {"name": "Profile 2"}]}
+    FakeClient.requests = []
     FakeClient.info_requests = 0
     FakeClient.closed = False
 
@@ -110,6 +119,8 @@ async def test_device_connect_and_disconnect(monkeypatch, device_config):
     assert processor.state.source == "com.example.player"
     assert processor.signal_state.input.width == 1280
     assert processor.signal_state.output.width == 3840
+    assert processor.presets == ["Profile 1", "Profile 2"]
+    assert processor.selected_preset == ""
     assert FakeClient.info_requests == 1
 
     await processor.disconnect()
@@ -153,6 +164,48 @@ async def test_signal_sensor_receives_initial_state_after_connect_and_reconnect(
 
     assert updates[-1][Attributes.STATE] == States.ON
     assert updates[-1][Attributes.VALUE] == "HEVC"
+
+    await processor.disconnect()
+
+
+@pytest.mark.asyncio
+async def test_load_preset_posts_only_after_explicit_selection(monkeypatch, device_config):
+    monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
+    processor = device.TesseractDevice(device_config)
+
+    assert await processor.connect()
+    assert not any(method == "POST" for method, *_ in FakeClient.requests)
+
+    assert await processor.load_preset("Profile 2")
+    assert FakeClient.requests[-1] == (
+        "POST",
+        "presets",
+        None,
+        {"action": "load", "name": "Profile 2"},
+    )
+    assert processor.selected_preset == "Profile 2"
+
+    request_count = len(FakeClient.requests)
+    assert not await processor.load_preset("Not a saved profile")
+    assert len(FakeClient.requests) == request_count
+
+    await processor.disconnect()
+
+
+@pytest.mark.asyncio
+async def test_preset_list_failure_does_not_prevent_device_connection(monkeypatch, device_config):
+    class PresetFailureClient(FakeClient):
+        async def request(self, method, path, params=None, data=None):
+            if path == "presets":
+                raise RuntimeError("temporary preset endpoint failure")
+            return await super().request(method, path, params, data)
+
+    monkeypatch.setattr(device, "TesseractApiClient", PresetFailureClient)
+    processor = device.TesseractDevice(device_config)
+
+    assert await processor.connect()
+    assert processor.is_connected
+    assert processor.presets == []
 
     await processor.disconnect()
 

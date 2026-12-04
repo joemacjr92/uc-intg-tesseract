@@ -34,10 +34,11 @@
 - [x] Load initial signal state and refresh independently every 30 seconds.
 - [x] Retain last-known signal state on /api/info refresh failure without invalidating playback state.
 - [x] Publish the initial coordinator state after PollingDevice emits CONNECTED; cover initial sensor synchronization and reconnect in tests.
-- [ ] Validate all 22 sensors and live signal values in the UC simulator from a fresh driver start without manually reconnecting.
+- [x] Validate all 22 sensors and live signal values in the UC simulator from a fresh driver start without manually reconnecting.
 - [ ] Design and implement selected tone-mapping diagnostics from /api/status.
-- [ ] Agree on control entities and exact command semantics before any write implementation.
-- [ ] Implement commands with state-convergence verification (only after explicit scope/design approval).
+- [x] Agree on and implement a single Load Profile select using saved names from GET /api/presets.
+- [x] Load a selected profile with POST /api/presets (action=load, name=...); no writes occur during connection or synchronization.
+- [ ] Validate Load Profile selection against the live processor and UC simulator.
 - [x] Add unit tests for API transport, setup probe, state parsing, event parsing, and device lifecycle.
 - [x] Validate the initial sensor flow with a real Tesseract and the UC simulator.
 - [ ] Complete broader hardware-state validation, documentation, and packaging.
