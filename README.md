@@ -213,6 +213,20 @@ The supported range and step are shown with each Number entity. Values outside t
 
 The integration contains internal support for reading saved profile information, but profile selection is **not exposed as an entity on the Remote** in this release. The Remote therefore cannot load a saved Tesseract profile through this integration.
 
+## Development status and next steps
+
+The current release focuses on live picture adjustments and playback/signal monitoring. Saved profile selection is not exposed on the Remote, and the integration does not yet provide a way to select or load a saved Preset or Profile.
+
+The next development step is to obtain and review the Tesseract Video Processor API documentation covering **Preset and Profile selection**. In particular, determine:
+
+- Which API endpoints or commands select an existing Preset and an existing Profile.
+- The required request method, URL, parameters, and request body for each operation.
+- How the API identifies available Presets and Profiles, and how the currently active selection is reported.
+- Whether selecting a Preset and selecting a Profile are distinct operations, and what each operation changes on the processor.
+- How success, validation errors, and device-side failures are reported.
+
+Once the API behavior is documented, validate the operations directly against the processor before designing Remote-facing controls. Do not assume that the existing profile-listing support also provides selection or loading capability.
+
 ## Troubleshooting
 
 ### The integration cannot connect during setup
