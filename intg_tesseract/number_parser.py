@@ -10,7 +10,7 @@ from intg_tesseract.number_specs import NUMBER_CONTROL_SPECS
 
 @dataclass(frozen=True)
 class NumberControlState:
-    """One user-facing control value and its live API-supported range."""
+    """One user-facing control value and its live range."""
 
     value: float
     minimum: float
@@ -32,6 +32,7 @@ def parse_number_controls(response: Any) -> dict[str, NumberControlState]:
     """Extract supported controls from a GET /api/status response.
 
     Tesseract reports each API range as a two-element [minimum, maximum] list.
+    Each control's scale and offset convert API units to Remote-facing units.
     Missing or invalid individual controls are omitted so one unsupported field
     does not prevent the other number entities from working.
     """
@@ -59,10 +60,14 @@ def parse_number_controls(response: Any) -> dict[str, NumberControlState]:
             continue
 
         offset = spec["api_offset"]
+        scale = spec["api_scale"]
+        remote_bounds = sorted(
+            ((api_minimum - offset) * scale, (api_maximum - offset) * scale)
+        )
         controls[control_id] = NumberControlState(
-            value=round(value - offset, spec["decimals"]),
-            minimum=api_minimum - offset,
-            maximum=api_maximum - offset,
+            value=round((value - offset) * scale, spec["decimals"]),
+            minimum=remote_bounds[0],
+            maximum=remote_bounds[1],
         )
 
     return controls

@@ -3,7 +3,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/joemacjr92/uc-intg-tesseract?style=flat-square)](https://github.com/joemacjr92/uc-intg-tesseract/releases)
 [![GitHub Issues](https://img.shields.io/github/issues/joemacjr92/uc-intg-tesseract?style=flat-square)](https://github.com/joemacjr92/uc-intg-tesseract/issues)
 
-Monitor and adjust your Tesseract Video Processor directly from an Unfolded Circle Remote 2 or Remote 3. The integration brings playback and HDMI signal information into the Remote and provides six live Number controls for the Tesseract's tone-mapping settings.
+Monitor and adjust your Tesseract Video Processor directly from an Unfolded Circle Remote 2 or Remote 3. The integration brings playback and HDMI signal information into the Remote and provides eighteen live Number controls for the Tesseract's picture settings.
 
 The integration reads the current settings from the processor, keeps the Remote entities synchronized with the device, and sends adjustments back to the Tesseract when you operate the controls.
 
@@ -11,7 +11,7 @@ The integration reads the current settings from the processor, keeps the Remote 
 
 ### Tone-mapping controls
 
-Adjust the Tesseract's picture-processing settings directly from the Remote using six Number entities:
+Adjust the Tesseract's picture-processing settings directly from the Remote using eighteen Number entities:
 
 | Control | Range | Step |
 |---|---:|---:|
@@ -21,6 +21,20 @@ Adjust the Tesseract's picture-processing settings directly from the Remote usin
 | Highlight Colour | -5 to +5 | 1 |
 | Shadows | -5 to +5 | 1 |
 | Depth | 0 to 5 | 0.5 |
+| Scene Brightness | -1 to +1 | 0.05 |
+| Mid-tone Scaling | 1 to 5 (API scale: 0 to 1) | 1 |
+| Mid-tone Contrast | -30 to +30 | 2 |
+| Highlight Brightness | 0 to 40% | 1% |
+| Highlight Dimming | 0 to 100% | 1% |
+| White-hot | 0 to 100% | 5 |
+| Clip Guard | 0 to 200% | 1% |
+| Shadow Depth | 0 to 50% | 1% |
+| Shadow Detail | 0 to 50 nits | 0.1 |
+| Deep Lift | -1 to +1.4 stops | 0.05 |
+| Auto Black Floor Limit | 0.02 to 0.30 nits | 0.01 |
+| Auto Black Floor Speed | 0.25 to 8 seconds | 0.25 |
+
+Mid-tone Scaling is presented on the Remote as 1..5 in increments of 1 and converted to/from the Tesseract API's 0..1 scale. No stops conversion is applied. Knee is not included yet because the captured API parameters do not establish which curve parameter corresponds to that UI control. Auto Black Floor on/off is a Boolean setting and is not part of the Number entities.
 
 The controls are read/write:
 
@@ -91,7 +105,7 @@ When running the integration in Docker, the Docker host must be able to reach bo
 ### Option 1: Install on the Remote
 
 1. Open the [Tesseract VP Releases page](https://github.com/joemacjr92/uc-intg-tesseract/releases).
-2. Download the ARM64 package for the version you want to install. For version 0.1.0, the archive is named `uc-intg-tesseract_vp-0.1.0-aarch64.tar.gz`.
+2. Download the ARM64 package for the version you want to install. For version 0.1.1, the archive is named `uc-intg-tesseract_vp-0.1.1-aarch64.tar.gz`.
 3. Open the Remote's web interface at `http://<remote-ip>`.
 4. Navigate to **Settings → Integrations → Add Integration**.
 5. Upload the downloaded `.tar.gz` package.
@@ -107,7 +121,7 @@ Image:
 ghcr.io/joemacjr92/uc-intg-tesseract:latest
 ```
 
-You can use the version-specific tag (for example, `v0.1.0`) to pin the container to a release.
+You can use the version-specific tag (for example, `v0.1.1`) to pin the container to a release.
 
 **Docker Compose**
 
@@ -174,7 +188,7 @@ A stable IP address or DHCP reservation is recommended.
 
 The integration tests the connection using the supplied address and port before saving the configuration. If the connection test fails, check the address, port, network routing, and firewall rules, then try again.
 
-After setup, the integration creates the playback sensors, input/output signal sensors, and six tone-mapping Number entities.
+After setup, the integration creates the playback sensors, input/output signal sensors, and eighteen picture Number entities.
 
 ## Using the integration
 
@@ -186,7 +200,7 @@ The two groups update independently. A temporary problem retrieving signal detai
 
 ### Adjusting tone mapping
 
-Open the Tesseract Number entities on the Remote to adjust Brightness, Punch, Highlights, Highlight Colour, Shadows, or Depth.
+Open the Tesseract Number entities on the Remote to adjust the eighteen supported picture controls.
 
 - Move the slider to set a value directly.
 - Use the increment/decrement controls for step-by-step adjustments.
