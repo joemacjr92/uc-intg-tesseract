@@ -40,6 +40,10 @@ The current release is focused on live picture adjustments and playback/HDMI sig
 - Profile selection is not registered as a Remote-facing entity.
 - The integration does not currently select or load a saved Preset or Profile.
 - Do not infer that profile-listing support implies a selection/load API.
+- The supplied API reference documents `POST /api/presets` with `action=load` and `name=<preset-name>` to load a saved Preset.
+- It separately documents `POST /api/profiles` with `kind=game|hdmi|film|video|sdr` and `preset=<name>` to assign a Preset to a source-category Profile mapping; an empty preset clears that mapping.
+- The reference says POST requests may use a form body or query parameters, but the live query-string selector attempt returned HTTP 200 with `{"ok":false,"error":"give the preset a name"}`. A demo handler using form fields is not authoritative proof of live firmware behavior.
+- Neither operation has a confirmed live success response or verified state-convergence behavior. Treat Preset loading and Profile mapping as distinct until proven otherwise.
 
 ## Test coverage and CI
 
@@ -75,6 +79,18 @@ Build workflow run after PR #3: https://github.com/joemacjr92/uc-intg-tesseract/
 - A dedicated handoff document is being maintained here so future work can resume without relying on chat history.
 - Keep documentation and development notes on the documentation/development branch. Do not merge them into `main` unless explicitly requested.
 
+## Technical documentation carried forward from framework bootstrap
+
+The development branch `dev/framework-bootstrap` contained important technical references. These are now being retained on this documentation branch as separate, linked documents:
+
+- [Tesseract HTTP API reference](../API.md) — documented endpoint methods, request fields, and broader API families.
+- [Live API discovery](API_DISCOVERY.md) — captured response shapes, current/limit/default distinctions, event observations, and deferred API families.
+- [Integration architecture](ARCHITECTURE.md) — current module boundaries, state ownership, polling cadence, and entity design.
+- [Development roadmap](DEVELOPMENT.md) — completed work and remaining validation milestones.
+- [Contributor guidelines](../CONTRIBUTING.md) — implementation and validation rules.
+
+The older framework-bootstrap handoff and roadmap described the initial six Number entities. Those descriptions have been superseded by the current eighteen Number entity implementation and must not be copied forward as current status. The API discovery capture remains a historical snapshot; the current implementation status is recorded above and in this handoff.
+
 ## Next development milestone: document and validate Preset/Profile selection API
 
 Obtain the Tesseract Video Processor API documentation for selecting Presets and Profiles. Review and record:
@@ -95,6 +111,12 @@ After reviewing the documentation:
 - Determine how selection state should be synchronized back to the Remote.
 - Only then design the appropriate Remote entity/control model and tests.
 
+## PR and release history
+
+- PR #3 — [Expand unit test coverage](https://github.com/joemacjr92/uc-intg-tesseract/pull/3): squash-merged into `main` at `3934d448be0b300b5a3cf399c73431df59addc2f`; added 11 test files and 596 lines without changing integration code.
+- PR #4 — [Run tests before release builds](https://github.com/joemacjr92/uc-intg-tesseract/pull/4): open at last review, branch `ci/build-after-tests`, head `470b9028f37b48f5f9f2618565adb96c81763ea9`. It gates ARM64, Docker, and draft-release jobs on tests. Verify current status/checks before any action; do not merge without explicit approval.
+- PR #5 — README Preset/Profile API next-steps documentation: closed without merging. Its branch is retained and the documentation is being kept out of `main`.
+
 ## Working conventions and safeguards
 
 - Verify the current GitHub branch, commit, PR state, and workflow checks before making changes or describing repository state.
@@ -103,3 +125,4 @@ After reviewing the documentation:
 - Do not merge PRs or create releases without explicit instruction.
 - Preserve the current behavior of the eighteen picture Number entities and sensor groups while investigating Preset/Profile selection.
 - Keep the README user-focused; put implementation details, API findings, and handoff material in development documentation.
+- Preserve the 22 sensors and 18 Number entities as the current released scope; older six-Number notes in framework-bootstrap documents are historical.
