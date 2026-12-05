@@ -227,6 +227,19 @@ The next development step is to obtain and review the Tesseract Video Processor 
 
 Once the API behavior is documented, validate the operations directly against the processor before designing Remote-facing controls. Do not assume that the existing profile-listing support also provides selection or loading capability.
 
+## Development references
+
+The following documents are maintained on the development/documentation branch for contributors:
+
+- [Tesseract HTTP API reference](API.md)
+- [Live API discovery notes](docs/API_DISCOVERY.md)
+- [Integration architecture](docs/ARCHITECTURE.md)
+- [Development roadmap](docs/DEVELOPMENT.md)
+- [Project handoff](docs/PROJECT_HANDOFF.md)
+- [Contributor guidelines](CONTRIBUTING.md)
+
+These technical documents distinguish documented API behavior from observations against a live processor. Preset loading and Profile mapping are documented API operations, but their live write behavior has not yet been validated.
+
 ## Troubleshooting
 
 ### The integration cannot connect during setup
