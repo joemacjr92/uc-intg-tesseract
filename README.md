@@ -105,7 +105,7 @@ When running the integration in Docker, the Docker host must be able to reach bo
 ### Option 1: Install on the Remote
 
 1. Open the [Tesseract VP Releases page](https://github.com/joemacjr92/uc-intg-tesseract/releases).
-2. Download the ARM64 package for the version you want to install. For version 0.1.0, the archive is named `uc-intg-tesseract_vp-0.1.1-aarch64.tar.gz`.
+2. Download the ARM64 package for the version you want to install. For version 0.1.1, the archive is named `uc-intg-tesseract_vp-0.1.1-aarch64.tar.gz`.
 3. Open the Remote's web interface at `http://<remote-ip>`.
 4. Navigate to **Settings → Integrations → Add Integration**.
 5. Upload the downloaded `.tar.gz` package.
@@ -121,7 +121,7 @@ Image:
 ghcr.io/joemacjr92/uc-intg-tesseract:latest
 ```
 
-You can use the version-specific tag (for example, `v0.1.0`) to pin the container to a release.
+You can use the version-specific tag (for example, `v0.1.1`) to pin the container to a release.
 
 **Docker Compose**
 
