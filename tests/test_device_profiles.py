@@ -13,6 +13,11 @@ class DeviceProfileOperationTests(unittest.IsolatedAsyncioTestCase):
         self.device._device_config = TesseractConfig("test", "Test Tesseract", "processor.local")
         self.device._client = AsyncMock()
         self.device._presets = ["Profile 1", "Profile 2", "Profile 3"]
+        self.device._preset_settings = {
+            "Profile 1": {"target_nits": 100, "highlight_dimming": 80},
+            "Profile 2": {"target_nits": 120, "highlight_dimming": 75},
+            "Profile 3": {"target_nits": 150, "highlight_dimming": 70},
+        }
         self.device._selected_preset = ""
         self.device._profiles = {
             "game": "", "hdmi": "", "film": "", "video": "", "sdr": ""
@@ -24,19 +29,44 @@ class DeviceProfileOperationTests(unittest.IsolatedAsyncioTestCase):
         self.connected.start()
         self.addCleanup(self.connected.stop)
 
-    async def test_load_preset_posts_form_data(self):
+    async def test_load_preset_posts_form_and_verifies_live_settings(self):
         self.device._client.request.return_value = {"ok": True}
+        self.device._load_status_response = AsyncMock(return_value={
+            "params": {"target_nits": 100, "highlight_dimming": 80, "out_gamut": "BT.2020"}
+        })
         result = await self.device.load_preset("Profile 1")
         self.assertTrue(result)
         self.device._client.request.assert_awaited_once_with(
             "POST", "presets", data={"action": "load", "name": "Profile 1"}
         )
+        self.device._load_status_response.assert_awaited_once()
         self.assertEqual(self.device._selected_preset, "Profile 1")
+
+    async def test_load_preset_rejects_accepted_request_when_live_settings_do_not_match(self):
+        self.device._client.request.return_value = {"ok": True}
+        self.device._load_status_response = AsyncMock(return_value={
+            "params": {"target_nits": 120, "highlight_dimming": 75}
+        })
+        result = await self.device.load_preset("Profile 1")
+        self.assertFalse(result)
+        self.assertEqual(self.device._selected_preset, "Profile 2")
+
+    async def test_load_preset_handles_duplicate_matching_presets_as_ambiguous(self):
+        self.device._preset_settings["Profile 2"] = dict(self.device._preset_settings["Profile 1"])
+        self.device._client.request.return_value = {"ok": True}
+        self.device._load_status_response = AsyncMock(return_value={
+            "params": {"target_nits": 100, "highlight_dimming": 80}
+        })
+        result = await self.device.load_preset("Profile 1")
+        self.assertTrue(result)
+        self.assertEqual(self.device._selected_preset, "")
 
     async def test_load_preset_rejects_application_error(self):
         self.device._client.request.return_value = {"ok": False, "error": "bad preset"}
         result = await self.device.load_preset("Profile 1")
         self.assertFalse(result)
+        self.device._load_status_response = AsyncMock()
+        self.device._load_status_response.assert_not_awaited()
         self.assertEqual(self.device._selected_preset, "")
 
     async def test_load_preset_rejects_unknown_name_without_request(self):
