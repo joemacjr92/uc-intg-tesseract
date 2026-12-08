@@ -19,6 +19,7 @@ class DeviceProfileOperationTests(unittest.IsolatedAsyncioTestCase):
             "Profile 3": {"target_nits": 150, "highlight_dimming": 70},
         }
         self.device._selected_preset = ""
+        self.device._number_controls = {}
         self.device._profiles = {
             "game": "", "hdmi": "", "film": "", "video": "", "sdr": ""
         }
