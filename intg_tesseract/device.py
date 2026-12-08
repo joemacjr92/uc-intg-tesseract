@@ -14,7 +14,7 @@ from intg_tesseract.events import parse_event_batch
 from intg_tesseract.exceptions import TesseractResponseError
 from intg_tesseract.number_parser import NumberControlState, parse_number_controls
 from intg_tesseract.number_specs import NUMBER_CONTROL_SPECS
-from intg_tesseract.preset_parser import parse_presets
+from intg_tesseract.preset_parser import parse_preset_settings, parse_presets
 from intg_tesseract.profile_parser import PROFILE_CATEGORIES, parse_profiles
 from intg_tesseract.signal_parser import parse_info
 from intg_tesseract.signal_state import TesseractSignalState
@@ -34,6 +34,29 @@ def _is_finite_number(value: object) -> bool:
         return math.isfinite(value)
     except OverflowError:
         return False
+
+
+def _preset_value_matches(expected: object, actual: object) -> bool:
+    """Compare JSON settings, allowing insignificant floating-point representation noise."""
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        return expected is actual
+    if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
+        return math.isclose(float(expected), float(actual), rel_tol=1e-7, abs_tol=1e-7)
+    if isinstance(expected, Mapping) and isinstance(actual, Mapping):
+        return all(key in actual and _preset_value_matches(value, actual[key]) for key, value in expected.items())
+    if isinstance(expected, list) and isinstance(actual, list):
+        return len(expected) == len(actual) and all(
+            _preset_value_matches(left, right) for left, right in zip(expected, actual)
+        )
+    return expected == actual
+
+
+def _preset_matches(settings: Mapping[str, object], current: Mapping[str, object]) -> bool:
+    """Check every setting stored in a preset against the live /api/status params."""
+    return bool(settings) and all(
+        key in current and _preset_value_matches(value, current[key])
+        for key, value in settings.items()
+    )
 
 
 def _is_step_multiple(value: float, minimum: float, step: float) -> bool:
@@ -57,6 +80,7 @@ class TesseractDevice(PollingDevice):
         self._signal_state: TesseractSignalState | None = None
         self._number_controls: dict[str, NumberControlState] = {}
         self._presets: list[str] = []
+        self._preset_settings: dict[str, dict[str, object]] = {}
         self._selected_preset = ""
         self._profiles: dict[str, str] = {category: "" for category in PROFILE_CATEGORIES}
         self._next_info_refresh = 0.0
@@ -119,9 +143,28 @@ class TesseractDevice(PollingDevice):
         except ValueError as err:
             raise TesseractResponseError(f"Invalid Tesseract /api/info response: {err}") from err
 
+    async def _load_status_response(self) -> Mapping[str, object]:
+        """Fetch the complete live status document used for controls and preset matching."""
+        response = await self._client.request("GET", "status")
+        if not isinstance(response, Mapping) or not isinstance(response.get("params"), Mapping):
+            raise TesseractResponseError("Invalid Tesseract /api/status response: missing params object")
+        return response
+
+    def _sync_selected_preset(self, current_params: Mapping[str, object]) -> bool:
+        """Infer the active saved preset only when exactly one preset matches live settings."""
+        matches = [
+            name for name, settings in self._preset_settings.items()
+            if _preset_matches(settings, current_params)
+        ]
+        selected = matches[0] if len(matches) == 1 else ""
+        changed = selected != self._selected_preset
+        self._selected_preset = selected
+        return changed
+
     async def _load_number_controls(self) -> dict[str, NumberControlState]:
         """Fetch current tone-mapping values and their API-supported limits."""
-        response = await self._client.request("GET", "status")
+        response = await self._load_status_response()
+        self._sync_selected_preset(response["params"])
         try:
             return parse_number_controls(response)
         except ValueError as err:
@@ -131,7 +174,9 @@ class TesseractDevice(PollingDevice):
         """Refresh controls without allowing a status failure to break monitoring."""
         self._next_status_refresh = time.monotonic() + STATUS_REFRESH_INTERVAL
         try:
-            controls = await self._load_number_controls()
+            response = await self._load_status_response()
+            controls = parse_number_controls(response)
+            preset_changed = self._sync_selected_preset(response["params"])
         except Exception:
             _LOG.warning(
                 "[%s] Unable to refresh tone-mapping controls from /api/status; retaining last values",
@@ -142,7 +187,7 @@ class TesseractDevice(PollingDevice):
 
         changed = controls != self._number_controls
         self._number_controls = controls
-        if changed and publish:
+        if (changed or preset_changed) and publish:
             self.push_update()
         return True
 
@@ -179,10 +224,12 @@ class TesseractDevice(PollingDevice):
         try:
             response = await self._client.request("GET", "presets")
             self._presets = parse_presets(response)
+            self._preset_settings = parse_preset_settings(response)
             if self._selected_preset not in self._presets:
                 self._selected_preset = ""
         except Exception:
             self._presets = []
+            self._preset_settings = {}
             self._selected_preset = ""
             _LOG.warning("[%s] Unable to load saved profiles from /api/presets", self.name, exc_info=True)
 
@@ -242,20 +289,33 @@ class TesseractDevice(PollingDevice):
                 "presets",
                 data={"action": "load", "name": name},
             )
+            if isinstance(response, Mapping) and response.get("ok") is False:
+                _LOG.error(
+                    "[%s] Tesseract rejected preset load %s: %s",
+                    self.name, name, response.get("error", "unknown API error"),
+                )
+                return False
+
+            status = await self._load_status_response()
         except Exception:
-            _LOG.error("[%s] Unable to load profile %s", self.name, name, exc_info=True)
+            _LOG.error("[%s] Unable to load or verify preset %s", self.name, name, exc_info=True)
             return False
 
-        if isinstance(response, Mapping) and response.get("ok") is False:
+        current_params = status["params"]
+        if not _preset_matches(self._preset_settings.get(name, {}), current_params):
+            self._sync_selected_preset(current_params)
+            self.push_update()
             _LOG.error(
-                "[%s] Tesseract rejected preset load %s: %s",
-                self.name, name, response.get("error", "unknown API error"),
+                "[%s] Preset %s was accepted by the API but live settings do not match its saved parameters",
+                self.name, name,
             )
             return False
 
-        self._selected_preset = name
+        self._sync_selected_preset(current_params)
+        # If this preset is the only exact match, its name is now reflected in the
+        # selector. Identical saved presets are intentionally left unselected.
         self.push_update()
-        _LOG.info("[%s] Profile load request completed for %s; API response: %r", self.name, name, response)
+        _LOG.info("[%s] Preset %s loaded and verified against live /api/status settings", self.name, name)
         return True
 
     async def set_number_value(self, control: str, value: float) -> bool:
@@ -400,6 +460,7 @@ class TesseractDevice(PollingDevice):
             self._signal_state = None
             self._number_controls = {}
             self._presets = []
+            self._preset_settings = {}
             self._selected_preset = ""
             self._profiles = {category: "" for category in PROFILE_CATEGORIES}
             self._event_cursor = None
