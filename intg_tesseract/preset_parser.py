@@ -33,15 +33,26 @@ def parse_presets(response: Any) -> list[str]:
         raise ValueError("presets response must be an object")
 
     presets = response.get("presets")
-    if not isinstance(presets, list):
-        raise ValueError("presets response must contain a presets array")
+    if presets is None:
+        raise ValueError("presets response is missing the presets collection")
+
+    if isinstance(presets, Mapping):
+        candidates = list(presets)
+    elif isinstance(presets, list):
+        candidates = []
+        for item in presets:
+            if isinstance(item, str):
+                candidates.append(item)
+            elif isinstance(item, Mapping):
+                candidates.append(item.get("name"))
+            else:
+                raise ValueError("preset entries must be names or objects")
+    else:
+        raise ValueError("presets collection must be an array or object")
 
     names: list[str] = []
     seen: set[str] = set()
-    for item in presets:
-        if not isinstance(item, Mapping):
-            raise ValueError("preset entries must be objects")
-        candidate = item.get("name")
+    for candidate in candidates:
         if not isinstance(candidate, str):
             raise ValueError("each preset must have a string name")
         name = candidate.strip()
