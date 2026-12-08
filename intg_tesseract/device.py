@@ -15,6 +15,7 @@ from intg_tesseract.exceptions import TesseractResponseError
 from intg_tesseract.number_parser import NumberControlState, parse_number_controls
 from intg_tesseract.number_specs import NUMBER_CONTROL_SPECS
 from intg_tesseract.preset_parser import parse_presets
+from intg_tesseract.profile_parser import PROFILE_CATEGORIES, parse_profiles
 from intg_tesseract.signal_parser import parse_info
 from intg_tesseract.signal_state import TesseractSignalState
 
@@ -57,6 +58,7 @@ class TesseractDevice(PollingDevice):
         self._number_controls: dict[str, NumberControlState] = {}
         self._presets: list[str] = []
         self._selected_preset = ""
+        self._profiles: dict[str, str] = {category: "" for category in PROFILE_CATEGORIES}
         self._next_info_refresh = 0.0
         self._next_status_refresh = 0.0
         # PollingDevice emits CONNECTED only after its polling task is active.
@@ -92,8 +94,13 @@ class TesseractDevice(PollingDevice):
 
     @property
     def selected_preset(self) -> str:
-        """Return the profile most recently loaded through this integration."""
+        """Return the preset most recently loaded through this integration."""
         return self._selected_preset
+
+    @property
+    def profiles(self) -> dict[str, str]:
+        """Return the latest verified source-category-to-preset assignments."""
+        return dict(self._profiles)
 
     @property
     def signal_state(self) -> TesseractSignalState | None:
@@ -157,6 +164,7 @@ class TesseractDevice(PollingDevice):
         self._state = batch.state
         self._event_cursor = batch.last
         await self._refresh_presets()
+        await self._refresh_profiles()
         # Tone-mapping status is supplementary; failure must not prevent sensors
         # and the profile selector from connecting.
         await self._refresh_number_controls(publish=False)
@@ -178,6 +186,52 @@ class TesseractDevice(PollingDevice):
             self._selected_preset = ""
             _LOG.warning("[%s] Unable to load saved profiles from /api/presets", self.name, exc_info=True)
 
+    async def _refresh_profiles(self) -> bool:
+        """Refresh source-category mappings without interrupting monitoring."""
+        try:
+            response = await self._client.request("GET", "profiles")
+            self._profiles = parse_profiles(response)
+            return True
+        except Exception:
+            _LOG.warning("[%s] Unable to load source profiles from /api/profiles", self.name, exc_info=True)
+            return False
+
+    async def set_profile_mapping(self, category: str, preset: str) -> bool:
+        """Assign a saved preset to one source category and verify the result."""
+        if not self.is_connected or category not in PROFILE_CATEGORIES:
+            return False
+        if not isinstance(preset, str) or (preset and preset not in self._presets):
+            return False
+
+        try:
+            response = await self._client.request(
+                "POST", "profiles", data={"kind": category, "preset": preset}
+            )
+            if isinstance(response, Mapping) and response.get("ok") is False:
+                _LOG.error(
+                    "[%s] Tesseract rejected profile mapping %s=%s: %s",
+                    self.name, category, preset, response.get("error", "unknown API error"),
+                )
+                return False
+            verified = parse_profiles(await self._client.request("GET", "profiles"))
+        except Exception:
+            _LOG.error("[%s] Unable to set source profile %s=%s", self.name, category, preset, exc_info=True)
+            return False
+
+        if verified.get(category) != preset:
+            _LOG.error(
+                "[%s] Profile mapping verification failed for %s: requested %r, API reports %r",
+                self.name, category, preset, verified.get(category),
+            )
+            self._profiles = verified
+            self.push_update()
+            return False
+
+        self._profiles = verified
+        self.push_update()
+        _LOG.info("[%s] Assigned preset %r to source category %s", self.name, preset, category)
+        return True
+
     async def load_preset(self, name: str) -> bool:
         """Load one saved profile after an explicit Remote selection."""
         if not self.is_connected or not isinstance(name, str) or name not in self._presets:
@@ -186,10 +240,17 @@ class TesseractDevice(PollingDevice):
             response = await self._client.request(
                 "POST",
                 "presets",
-                params={"action": "load", "name": name},
+                data={"action": "load", "name": name},
             )
         except Exception:
             _LOG.error("[%s] Unable to load profile %s", self.name, name, exc_info=True)
+            return False
+
+        if isinstance(response, Mapping) and response.get("ok") is False:
+            _LOG.error(
+                "[%s] Tesseract rejected preset load %s: %s",
+                self.name, name, response.get("error", "unknown API error"),
+            )
             return False
 
         self._selected_preset = name
@@ -340,6 +401,7 @@ class TesseractDevice(PollingDevice):
             self._number_controls = {}
             self._presets = []
             self._selected_preset = ""
+            self._profiles = {category: "" for category in PROFILE_CATEGORIES}
             self._event_cursor = None
             self._next_info_refresh = 0.0
             self._next_status_refresh = 0.0
