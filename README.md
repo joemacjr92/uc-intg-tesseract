@@ -209,9 +209,17 @@ Open the Tesseract Number entities on the Remote to adjust the eighteen supporte
 
 The supported range and step are shown with each Number entity. Values outside the valid range or step are rejected rather than sent to the processor.
 
-### Profile selection
+### Preset and source-profile selection
 
-The integration contains internal support for reading saved profile information, but profile selection is **not exposed as an entity on the Remote** in this release. The Remote therefore cannot load a saved Tesseract profile through this integration.
+The integration exposes six Select entities:
+
+- **Load Preset** loads one of the saved Tesseract presets on demand. The options are read from the processor, so names such as `Profile 1`, `Profile 2`, and `Profile 3` are not hardcoded.
+- **Game Profile**, **HDMI Profile**, **Film Profile**, **Video Profile**, and **SDR Profile** assign a saved preset to the matching source category. The Tesseract applies that preset automatically when the corresponding source category becomes active.
+- Each source-category selector includes an empty option to clear its assignment.
+
+Loading a preset changes the processor's active picture settings. Assigning a source-category profile changes the automatic mapping and may cause the Tesseract to load that preset when the category becomes active. These are separate operations.
+
+The preset loader's current selection reflects a preset loaded through this integration; the API does not provide a reliable readout of which saved preset is currently active if it was loaded elsewhere.
 
 ## Troubleshooting
 
