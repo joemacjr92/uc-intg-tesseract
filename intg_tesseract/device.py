@@ -118,7 +118,7 @@ class TesseractDevice(PollingDevice):
 
     @property
     def selected_preset(self) -> str:
-        """Return the preset most recently loaded through this integration."""
+        """Return the uniquely matching preset inferred from live Tesseract settings."""
         return self._selected_preset
 
     @property
