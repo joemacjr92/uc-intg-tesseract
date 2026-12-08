@@ -1,5 +1,6 @@
 """Tesseract device lifecycle and conservative event/signal polling."""
 
+import asyncio
 import logging
 import math
 import time
@@ -24,6 +25,8 @@ _LOG = logging.getLogger(__name__)
 EVENT_POLL_INTERVAL = 2
 INFO_REFRESH_INTERVAL = 30
 STATUS_REFRESH_INTERVAL = 60
+PRESET_VERIFY_ATTEMPTS = 5
+PRESET_VERIFY_INTERVAL = 0.5
 
 
 def _is_finite_number(value: object) -> bool:
@@ -297,16 +300,25 @@ class TesseractDevice(PollingDevice):
                 return False
 
             status = await self._load_status_response()
+            current_params = status["params"]
+            # Tesseract acknowledges the load before all live parameters necessarily
+            # appear in /api/status. Allow a short settling window before failing.
+            for attempt in range(PRESET_VERIFY_ATTEMPTS):
+                if _preset_matches(self._preset_settings.get(name, {}), current_params):
+                    break
+                if attempt + 1 < PRESET_VERIFY_ATTEMPTS:
+                    await asyncio.sleep(PRESET_VERIFY_INTERVAL)
+                    status = await self._load_status_response()
+                    current_params = status["params"]
         except Exception:
             _LOG.error("[%s] Unable to load or verify preset %s", self.name, name, exc_info=True)
             return False
 
-        current_params = status["params"]
         if not _preset_matches(self._preset_settings.get(name, {}), current_params):
             self._sync_selected_preset(current_params)
             self.push_update()
             _LOG.error(
-                "[%s] Preset %s was accepted by the API but live settings do not match its saved parameters",
+                "[%s] Preset %s was accepted by the API but live settings did not match after verification",
                 self.name, name,
             )
             return False
