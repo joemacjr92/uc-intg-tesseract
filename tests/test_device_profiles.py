@@ -61,6 +61,17 @@ class DeviceProfileOperationTests(unittest.IsolatedAsyncioTestCase):
         self.device._load_status_response.assert_awaited_once()
         self.assertEqual(self.device._selected_preset, "Profile 1")
 
+    async def test_load_preset_waits_for_live_settings_to_converge(self):
+        self.device._client.request.return_value = {"ok": True}
+        self.device._load_status_response = AsyncMock(side_effect=[
+            {"params": {"target_nits": 90, "highlight_dimming": 80}},
+            {"params": {"target_nits": 100, "highlight_dimming": 80}},
+        ])
+        result = await self.device.load_preset("Profile 1")
+        self.assertTrue(result)
+        self.assertEqual(self.device._load_status_response.await_count, 2)
+        self.assertEqual(self.device._selected_preset, "Profile 1")
+
     async def test_load_preset_rejects_accepted_request_when_live_settings_do_not_match(self):
         self.device._client.request.return_value = {"ok": True}
         self.device._load_status_response = AsyncMock(return_value={
