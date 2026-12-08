@@ -63,7 +63,8 @@ The current release is focused on live picture adjustments and playback/HDMI sig
 - Head branch: `ci/build-after-tests`.
 - Head commit: `470b9028f37b48f5f9f2618565adb96c81763ea9`.
 - Base: `main`, at `3934d448be0b300b5a3cf399c73431df59addc2f` when the PR was created.
-- Status at last review: **open, not merged**.
+- Status: **merged into `main` on 2026-12-05**.
+- Merge commit: `6a0ddaa8301c0b15eabd28764526037d1f38386c`.
 - Adds unit tests as the first job in the Build & Draft Release workflow. The version check depends on successful tests, so ARM64, Docker, and draft-release jobs are gated by the test result.
 - The standalone Tests workflow excludes pushes to `main` to avoid duplicate testing after a merge; PRs and other branch pushes still run it.
 - GitHub Actions cannot express a `needs:` dependency across separate workflows, which is why the tests were added to the build workflow itself.
@@ -114,7 +115,7 @@ After reviewing the documentation:
 ## PR and release history
 
 - PR #3 — [Expand unit test coverage](https://github.com/joemacjr92/uc-intg-tesseract/pull/3): squash-merged into `main` at `3934d448be0b300b5a3cf399c73431df59addc2f`; added 11 test files and 596 lines without changing integration code.
-- PR #4 — [Run tests before release builds](https://github.com/joemacjr92/uc-intg-tesseract/pull/4): open at last review, branch `ci/build-after-tests`, head `470b9028f37b48f5f9f2618565adb96c81763ea9`. It gates ARM64, Docker, and draft-release jobs on tests. Verify current status/checks before any action; do not merge without explicit approval.
+- PR #4 — [Run tests before release builds](https://github.com/joemacjr92/uc-intg-tesseract/pull/4): merged into `main` on 2026-12-05 at `6a0ddaa8301c0b15eabd28764526037d1f38386c`. It gates ARM64, Docker, and draft-release jobs on tests.
 - PR #5 — README Preset/Profile API next-steps documentation: closed without merging. Its branch is retained and the documentation is being kept out of `main`.
 
 ## Working conventions and safeguards
