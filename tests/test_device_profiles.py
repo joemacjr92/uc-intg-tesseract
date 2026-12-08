@@ -29,6 +29,25 @@ class DeviceProfileOperationTests(unittest.IsolatedAsyncioTestCase):
         self.connected.start()
         self.addCleanup(self.connected.stop)
 
+    async def test_status_refresh_initializes_preset_from_live_settings(self):
+        self.device._load_status_response = AsyncMock(return_value={
+            "params": {"target_nits": 120, "highlight_dimming": 75},
+            "limits": {},
+        })
+        result = await self.device._refresh_number_controls(publish=False)
+        self.assertTrue(result)
+        self.assertEqual(self.device._selected_preset, "Profile 2")
+
+    async def test_status_refresh_clears_selection_when_live_settings_no_longer_match(self):
+        self.device._selected_preset = "Profile 1"
+        self.device._load_status_response = AsyncMock(return_value={
+            "params": {"target_nits": 130, "highlight_dimming": 74},
+            "limits": {},
+        })
+        result = await self.device._refresh_number_controls(publish=False)
+        self.assertTrue(result)
+        self.assertEqual(self.device._selected_preset, "")
+
     async def test_load_preset_posts_form_and_verifies_live_settings(self):
         self.device._client.request.return_value = {"ok": True}
         self.device._load_status_response = AsyncMock(return_value={
