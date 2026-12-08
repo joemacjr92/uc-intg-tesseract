@@ -63,7 +63,7 @@ This roadmap reflects the released v0.1.1 integration and the remaining Preset/P
 
 - [x] Add expanded unit-test coverage (PR #3; 11 new test files, 596 lines).
 - [x] Keep tests out of ARM64 and Docker deployment artifacts.
-- [ ] Review and merge PR #4, which adds a test gate before release build jobs. PR #4 is separate and must not be merged without explicit approval.
+- [x] Merge PR #4, which adds a test gate before release build jobs (merge commit `6a0ddaa8301c0b15eabd28764526037d1f38386c`).
 - [x] Publish v0.1.1; do not change its tag or release for documentation/test-only work.
 
 ## Current Remote entity scope
