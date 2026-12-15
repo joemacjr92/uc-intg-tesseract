@@ -21,11 +21,11 @@ def test_parse_aspect_force_missing_or_invalid_is_unknown():
 
 def test_aspect_ratio_option_maps_supported_values():
     assert ASPECT_RATIO_OPTIONS == [
-        "Auto", "1.78:1", "1.85:1", "2.00:1", "2.20:1", "2.39:1", "2.76:1"
+        "Auto", "1.78", "1.85", "2.00", "2.20", "2.39", "2.76"
     ]
     assert aspect_ratio_option(0.0) == "Auto"
-    assert aspect_ratio_option(2.2) == "2.20:1"
-    assert aspect_ratio_option(2.39) == "2.39:1"
+    assert aspect_ratio_option(2.2) == "2.20"
+    assert aspect_ratio_option(2.39) == "2.39"
 
 
 def test_aspect_ratio_option_does_not_guess_unknown_values():
