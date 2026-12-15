@@ -1,6 +1,6 @@
 [project]
 name = "uc-intg-tesseract"
-version = "0.1.0"
+version = "0.2.0"
 description = "Tesseract Video Processor integration for Unfolded Circle Remote"
 readme = "README.md"
 requires-python = ">=3.11"

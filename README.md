@@ -5,7 +5,7 @@
 
 Monitor and adjust your Tesseract Video Processor directly from an Unfolded Circle Remote 2 or Remote 3. The integration brings playback and HDMI signal information into the Remote and provides eighteen live Number controls for the Tesseract's picture settings.
 
-The integration reads the current settings from the processor, keeps the Remote entities synchronized with the device, and sends adjustments back to the Tesseract when you operate the controls.
+The integration reads the current settings from the processor, keeps the Remote entities synchronized with the device, and sends adjustments back to the Tesseract when you operate the controls. An Aspect Ratio Select provides the processor's fixed aspect-ratio override choices.
 
 ## Features
 
@@ -45,6 +45,20 @@ The controls are read/write:
 - The integration uses the limits reported by the Tesseract when available and validates requested values before sending changes.
 
 These controls adjust the active tone-mapping settings on the processor. They do not load or save picture profiles.
+
+### Aspect ratio selection
+
+Choose the Tesseract's aspect-ratio override from a Select entity on the Remote:
+
+- Auto
+- 1.78
+- 1.85
+- 2.00
+- 2.20
+- 2.39
+- 2.76
+
+The selected option is read from `params.aspect_force` in `GET /api/status`. Selecting an option writes only `aspect_force` through `POST /api/params`. The option list is fixed to the choices observed on the processor; an unrecognized device value is shown as unknown rather than mapped to a guessed option. This setting is the forced aspect-ratio override, not the runtime aspect-ratio sensor or `aspect_mode`.
 
 ### Playback sensors
 
@@ -188,7 +202,7 @@ A stable IP address or DHCP reservation is recommended.
 
 The integration tests the connection using the supplied address and port before saving the configuration. If the connection test fails, check the address, port, network routing, and firewall rules, then try again.
 
-After setup, the integration creates the playback sensors, input/output signal sensors, and eighteen picture Number entities.
+After setup, the integration creates the playback sensors, input/output signal sensors, eighteen picture Number entities, and the Aspect Ratio Select entity.
 
 ## Using the integration
 
@@ -208,6 +222,10 @@ Open the Tesseract Number entities on the Remote to adjust the eighteen supporte
 - Changes made outside the Remote are picked up during the integration's status refresh.
 
 The supported range and step are shown with each Number entity. Values outside the valid range or step are rejected rather than sent to the processor.
+
+### Aspect ratio selection
+
+Use the Aspect Ratio Select entity to choose Auto or one of the supported fixed aspect-ratio overrides. The integration reads the current `aspect_force` setting during its normal status refresh and sends only the selected `aspect_force` value when you change the option.
 
 ### Profile selection
 

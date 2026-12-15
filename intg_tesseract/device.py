@@ -9,6 +9,7 @@ from dataclasses import replace
 from ucapi_framework import DeviceEvents, PollingDevice
 
 from intg_tesseract.api_client import TesseractApiClient
+from intg_tesseract.aspect_ratio import ASPECT_RATIO_VALUES, parse_aspect_force
 from intg_tesseract.config import TesseractConfig
 from intg_tesseract.events import parse_event_batch
 from intg_tesseract.exceptions import TesseractResponseError
@@ -55,6 +56,7 @@ class TesseractDevice(PollingDevice):
         self._event_cursor: int | None = None
         self._signal_state: TesseractSignalState | None = None
         self._number_controls: dict[str, NumberControlState] = {}
+        self._aspect_ratio: float | None = None
         self._presets: list[str] = []
         self._selected_preset = ""
         self._next_info_refresh = 0.0
@@ -104,6 +106,11 @@ class TesseractDevice(PollingDevice):
         """Return the latest user-facing value and live range for one control."""
         return self._number_controls.get(control)
 
+    @property
+    def aspect_ratio(self) -> float | None:
+        """Return the latest params.aspect_force value from /api/status."""
+        return self._aspect_ratio
+
     async def _load_signal_info(self) -> TesseractSignalState:
         """Fetch and validate a complete /api/info snapshot."""
         response = await self._client.request("GET", "info")
@@ -112,11 +119,11 @@ class TesseractDevice(PollingDevice):
         except ValueError as err:
             raise TesseractResponseError(f"Invalid Tesseract /api/info response: {err}") from err
 
-    async def _load_number_controls(self) -> dict[str, NumberControlState]:
-        """Fetch current tone-mapping values and their API-supported limits."""
+    async def _load_status_controls(self) -> tuple[dict[str, NumberControlState], float | None]:
+        """Fetch tone controls and aspect-ratio state in one /api/status request."""
         response = await self._client.request("GET", "status")
         try:
-            return parse_number_controls(response)
+            return parse_number_controls(response), parse_aspect_force(response)
         except ValueError as err:
             raise TesseractResponseError(f"Invalid Tesseract /api/status response: {err}") from err
 
@@ -124,7 +131,7 @@ class TesseractDevice(PollingDevice):
         """Refresh controls without allowing a status failure to break monitoring."""
         self._next_status_refresh = time.monotonic() + STATUS_REFRESH_INTERVAL
         try:
-            controls = await self._load_number_controls()
+            controls, aspect_ratio = await self._load_status_controls()
         except Exception:
             _LOG.warning(
                 "[%s] Unable to refresh tone-mapping controls from /api/status; retaining last values",
@@ -133,8 +140,9 @@ class TesseractDevice(PollingDevice):
             )
             return False
 
-        changed = controls != self._number_controls
+        changed = controls != self._number_controls or aspect_ratio != self._aspect_ratio
         self._number_controls = controls
+        self._aspect_ratio = aspect_ratio
         if changed and publish:
             self.push_update()
         return True
@@ -197,6 +205,38 @@ class TesseractDevice(PollingDevice):
         _LOG.info("[%s] Profile load request completed for %s; API response: %r", self.name, name, response)
         return True
 
+    async def set_aspect_ratio(self, value: float) -> bool:
+        """Set one supported aspect-ratio override through /api/params."""
+        if not self.is_connected or not _is_finite_number(value):
+            return False
+        api_value = float(value)
+        if api_value not in ASPECT_RATIO_VALUES.values():
+            return False
+        try:
+            response = await self._client.request(
+                "POST",
+                "params",
+                data={"aspect_force": api_value},
+            )
+        except Exception:
+            _LOG.error("[%s] Unable to set aspect_force to %s", self.name, api_value, exc_info=True)
+            return False
+
+        if isinstance(response, Mapping) and response.get("ok") is False:
+            _LOG.error(
+                "[%s] Tesseract rejected aspect_force=%s: %s",
+                self.name,
+                api_value,
+                response.get("error", "unknown API error"),
+            )
+            return False
+
+        self._aspect_ratio = api_value
+        self._next_status_refresh = time.monotonic() + STATUS_REFRESH_INTERVAL
+        self.push_update()
+        _LOG.info("[%s] Set aspect ratio override to %s", self.name, api_value)
+        return True
+
     async def set_number_value(self, control: str, value: float) -> bool:
         """Write one explicitly requested picture adjustment through /api/params."""
         if not self.is_connected or control not in NUMBER_CONTROL_SPECS or not _is_finite_number(value):
@@ -254,12 +294,13 @@ class TesseractDevice(PollingDevice):
 
         self._next_status_refresh = time.monotonic() + STATUS_REFRESH_INTERVAL
         try:
-            controls = await self._load_number_controls()
+            controls, aspect_ratio = await self._load_status_controls()
         except Exception:
             _LOG.warning("[%s] Unable to read current values before adjusting %s", self.name, control, exc_info=True)
             return False
 
         self._number_controls = controls
+        self._aspect_ratio = aspect_ratio
         state = controls.get(control)
         if state is None:
             self.push_update()
@@ -338,6 +379,7 @@ class TesseractDevice(PollingDevice):
             self._state = None
             self._signal_state = None
             self._number_controls = {}
+            self._aspect_ratio = None
             self._presets = []
             self._selected_preset = ""
             self._event_cursor = None
