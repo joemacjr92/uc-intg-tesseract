@@ -1,0 +1,174 @@
+# Tesseract VP integration — development handoff
+
+**Purpose:** This is the starting point for future development sessions. Read this document before changing code. It records the branch strategy, the `dev/framework-bootstrap` audit, the current implementation contract, known limitations, and validation rules.
+
+Repository: [joemacjr92/uc-intg-tesseract](https://github.com/joemacjr92/uc-intg-tesseract)  
+Local Windows checkout: `C:\\Users\\josep\\Projects\\uc-intg-tesseract`
+
+## 1. Source of truth and branch policy
+
+The user wants GitHub to remain authoritative ("remote is king"). Fetch and inspect remote refs before assuming the local checkout is current.
+
+| Branch | Role | Rules |
+|---|---|---|
+| `main` | Release-ready baseline / release target | Do not commit, merge, tag, release, or otherwise change without explicit approval. |
+| `feature-validation` | Runtime implementation and validation | Runtime code changes are developed and validated here first. |
+| `tests-and-docs` | Tests, CI, development tooling, documentation, handoff | Keep runtime files byte-for-byte identical to `feature-validation`. Do not use this branch as a separate runtime implementation. |
+| `dev/framework-bootstrap` | Historical development branch under audit | Preserve it. Do not merge, delete, reset, or align it without explicit direction. |
+
+### Branch baseline established during the audit
+
+- `feature-validation` was created from `main` at `1ffadab20601b8e50f0f507be9c17634d28f355e`.
+- At the audit checkpoint, GitHub compare reported `feature-validation` identical to `main` (0 ahead / 0 behind).
+- `tests-and-docs` was also created from that same main commit, then received five documentation/tooling commits. At that checkpoint it was 5 ahead / 0 behind `main`.
+- These are recorded checkpoints, not a promise that the branches have not moved since. Always re-check current remote heads before starting work.
+
+### Runtime change workflow
+
+1. Inspect the current remote `feature-validation` and `tests-and-docs` heads.
+2. Implement runtime changes on `feature-validation`.
+3. Run targeted tests, the full unit suite, compile checks, and simulator/physical validation as appropriate.
+4. Once the runtime change is ready, mirror the exact runtime files to `tests-and-docs` so runtime paths are byte-identical across the two branches.
+5. Put tests, CI, docs, and handoff updates on `tests-and-docs`.
+6. Do not merge either branch into `main`, create a tag, or publish a release without explicit approval.
+
+Do not wholesale-merge the divergent historical branch into either active branch. Do not cherry-pick history simply because a commit is ahead on the old branch; inspect the actual file-level change first.
+
+## 2. Audit of `dev/framework-bootstrap`
+
+There was no remote branch named exactly `dev`; the relevant branch was `dev/framework-bootstrap`.
+
+At the audit checkpoint:
+
+- `main`: `1ffadab20601b8e50f0f507be9c17634d28f355e`
+- `dev/framework-bootstrap`: `52e81124f17bf090c86e26214f10f873a1fc2727`
+- Merge base: `ddddceac0ef779e47ed9d5d5f50ab2a6214222d1`
+- GitHub compare reported the dev branch 125 commits ahead and 79 behind main.
+
+**Important interpretation:** the commit-count divergence did not mean the old branch contained 125 commits of newer functionality. File-level inspection showed it was an earlier framework/bootstrap implementation. Current `main` had since gained important runtime work, including eighteen Number controls and the Aspect Ratio Select. The old runtime must not replace current runtime code.
+
+### What was preserved on `tests-and-docs`
+
+- `API.md` — the Tesseract HTTP API reference copied from the old branch.
+- `docs/API_DISCOVERY.md` — observed API response structures, settings, limits, event behavior, and discovery notes copied from the old branch.
+- `docs/ARCHITECTURE.md` — rewritten to describe the current main-based runtime, not the stale bootstrap architecture.
+- `pyproject.toml` — optional pytest / pytest-asyncio / Ruff development dependencies and tool configuration.
+- `.github/workflows/tests.yml` — validation workflow extended to install development dependencies and run Ruff in addition to compile and unit tests.
+
+### What was not copied
+
+- The old runtime implementation was not promoted.
+- Old architecture and development documents were not copied unchanged because they were stale.
+- The old handoff was treated as historical context, not as current instructions.
+- Old test cases were not bulk-copied without review.
+- `dev/framework-bootstrap` itself was left untouched.
+
+The original preservation commits were:
+- `0b6e32525ddadbb6f8c5cbdd3ad392adce194126` — API reference
+- `a3376a90c959b152d61791c9474220228b56154f` — API discovery notes
+- `affc9fc52890b7f634d1c5f9238727ab73d18bbc` — current architecture document
+- `431269523f0adaf91187df2b4eefee5df3532ec3` — development dependencies and Ruff configuration
+- `a8ac9fbc49c823312d7e0334263332bf9ca5e918` — CI lint step
+
+## 3. Current runtime contract
+
+This section summarizes the runtime present on the main-based baseline used to create the active branches. Before relying on it for a new task, compare the current `feature-validation` source with this snapshot.
+
+### Architecture
+
+- `TesseractApiClient` owns one `aiohttp` session and serializes all HTTP requests. It accepts GET and POST, uses the `/api/` base path, and normalizes transport / HTTP / malformed-JSON errors.
+- `TesseractDevice` owns device lifecycle and coordinates playback events, signal snapshots, tone-control state, profile metadata, and entity updates.
+- Parsers validate and normalize device payloads; entities consume parsed state rather than parsing API responses themselves.
+- Playback, signal, and control snapshots are kept separate so a failure refreshing one group does not unnecessarily take down the others.
+
+### API sources and refresh cadence
+
+| Data | Endpoint | Cadence / behavior |
+|---|---|---|
+| Playback state | `GET /api/events?since=<cursor>` | Poll every 2 seconds; advance the event cursor and detect gaps. |
+| Input/output signal details | `GET /api/info` | Refresh every 30 seconds; retain the last valid snapshot on failure. |
+| Tone controls and aspect override | `GET /api/status` | Refresh every 60 seconds; retain last valid values on failure. |
+| Saved preset names | `GET /api/presets` | Loaded during connection; failure does not block monitoring. |
+
+The processor handles requests serially, so keep a single shared client and conservative request frequency. The event endpoint is incremental polling, not an SSE stream.
+
+### Exposed entities
+
+- **Playback sensors:** 11 read-only sensors sourced from `/api/events`.
+- **Signal sensors:** 11 read-only sensors sourced from `/api/info`, with input and HDMI output kept distinct.
+- **Picture controls:** 18 Number entities defined by `intg_tesseract/number_specs.py`.
+- **Aspect Ratio:** one Select entity for the forced aspect-ratio override, sourced from `params.aspect_force` in `/api/status`.
+
+The eighteen Number controls are: Brightness, Punch, Highlights, Highlight Colour, Shadows, Depth, Scene Brightness, Mid-tone Scaling, Mid-tone Contrast, Highlight Brightness, Highlight Dimming, White-hot, Clip Guard, Shadow Depth, Shadow Detail, Deep Lift, Auto Black Floor Limit, and Auto Black Floor Speed.
+
+The current Number specs define user-facing ranges, steps, decimal precision, API parameter keys, scaling/offsets, and special adjustment direction. Mid-tone Scaling is presented as 1–5 and converted to the API's 0–1 scale. Do not infer a control mapping from a UI label alone; use the specs and captured API evidence.
+
+### Important write semantics and safety
+
+- A connection, poll, or entity state synchronization must not write settings.
+- Writes occur only in response to an explicit entity command.
+- A Number write sends only the selected parameter.
+- Absolute Number values are checked for finite numeric type and live min/max bounds, then rounded to the control's precision and converted to API units. Do **not** require absolute values to lie on a step grid: valid device values can be off that grid (for example, Deep Lift 0.70).
+- Increment/decrement refreshes current status before calculating the target, validates the requested adjustment against the configured step, and honors per-control adjustment direction.
+- Aspect Ratio writes only `aspect_force` and only a known supported value. Current choices are Auto, 1.78, 1.85, 2.00, 2.20, 2.39, and 2.76. Unknown device values must remain unknown; do not map them to a guessed option.
+- Do not add POST requests to unit tests or automated validation against a live processor. Use mocks for writes and reserve live writes for user-directed hardware validation.
+
+### Deliberate scope boundaries / unresolved items
+
+- The saved-profile API can be read and a device method for loading a preset exists, but profile selection is not currently registered as a Remote entity in this baseline. Do not assume profile loading is a finished user-facing feature.
+- The captured API evidence does not establish a safe mapping for the UI's Knee control; it is not exposed.
+- Auto Black Floor on/off is a Boolean setting and is not one of the eighteen Number entities.
+- Keep runtime aspect-ratio reporting distinct from the forced `aspect_force` override. The Select controls only the latter.
+- Treat `API.md` and `API_DISCOVERY.md` as documentation of the observed API, not an unconditional guarantee for every firmware version. Verify uncertain fields, limits, and write semantics against the actual device before implementing them.
+
+## 4. Documentation map
+
+- [`API.md`](../API.md) — endpoint and request reference.
+- [`docs/API_DISCOVERY.md`](API_DISCOVERY.md) — captured observations and response examples.
+- [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) — current component boundaries and runtime behavior.
+- [`README.md`](../README.md) — user-facing features, setup, and troubleshooting.
+- Runtime source of truth: `intg_tesseract/`.
+- Unit tests: `tests/`.
+
+When these documents disagree with current runtime code or tests, do not silently guess. Identify the discrepancy, inspect the API evidence, and update the relevant documentation after the behavior is resolved.
+
+## 5. Validation status and CI
+
+The validation workflow on `tests-and-docs` uses Python 3.11 and runs:
+1. Install the project with `.[dev]`.
+2. `python -m compileall -q intg_tesseract tests`.
+3. `python -m unittest discover -s tests -v`.
+4. `ruff check .`.
+
+At the initial Ruff-enabled workflow run (run **131**, commit `a8ac9fbc49c823312d7e0334263332bf9ca5e918`):
+- Dependency installation: passed.
+- Compile check: passed.
+- Unit tests: **69 passed**.
+- Ruff: failed on one import-order finding (`I001`) in `intg_tesseract/driver.py`.
+
+The runtime file was intentionally not reformatted on this branch because runtime must remain byte-identical to `feature-validation`. The Ruff configuration therefore has a narrow, documented per-file exception for that existing import-order finding; all other selected Ruff checks remain enabled. The follow-up workflow run must be checked before describing CI as green.
+
+Validation evidence must be labeled accurately:
+- **Unit tests / CI** prove mocked and isolated behavior only.
+- **Simulator** proves the supported behavior in the simulator, not on a physical Remote.
+- **Physical Remote** proves the UC entity and UI behavior on actual hardware.
+- **Live Tesseract** proves the device API behavior against the actual processor.
+
+Never report one level as proof of another. Record the exact commit and checks that passed.
+
+## 6. Rules for the next development task
+
+Before coding:
+1. Fetch remote branches and inspect their current heads.
+2. Read this handoff, `docs/ARCHITECTURE.md`, and the relevant API discovery section.
+3. Confirm the task belongs on `feature-validation` (runtime) or `tests-and-docs` (tests/docs/tooling).
+4. Inspect current tests and current runtime before proposing a change; do not assume this handoff supersedes newer code.
+
+During and after coding:
+- Make small, reviewable changes.
+- Add regression tests for behavior changes and edge cases.
+- Preserve unknown/unavailable semantics; never invent defaults or enum mappings.
+- Keep API requests serialized and conservative.
+- Keep runtime changes mirrored byte-for-byte between `feature-validation` and `tests-and-docs`.
+- Update this handoff and architecture/API docs when decisions, behavior, validation evidence, or known limitations change.
+- Do not merge, rebase divergent histories, force-push, tag, release, or modify `main` without explicit approval.
