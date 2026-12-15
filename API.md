@@ -108,6 +108,29 @@ actions:
 | `POST /api/rollback` | The previous Tesseract VP version back in place, restarted |
 | `POST /api/webhooks` | See [events](#events-and-webhooks) |
 
+## Presets and profiles
+
+A **preset** is a saved collection of settings. The supplied API reference documents these operations:
+
+```bash
+curl -X POST -d "action=load&name=Cinema" http://<cube>:8090/api/presets
+curl -X POST -d "action=save&name=Cinema" http://<cube>:8090/api/presets
+curl -X POST -d "action=delete&name=Old" http://<cube>:8090/api/presets
+```
+
+`GET /api/presets` lists saved presets and their settings. The reference describes a DTM preset (`/api/dtm-presets`, slots 1–3) as holding only tone-mapping settings; do not assume it is interchangeable with a full preset.
+
+A **profile mapping** associates a source category with a preset:
+
+```bash
+curl -X POST -d "kind=sdr&preset=Daylight" http://<cube>:8090/api/profiles
+curl -X POST -d "kind=sdr&preset=" http://<cube>:8090/api/profiles
+```
+
+The documented kinds are `game`, `hdmi`, `film`, `video`, and `sdr`. An empty preset value is documented as clearing that category's mapping. `GET /api/profiles` reports the mappings.
+
+**Important validation status:** these are documented request shapes, not confirmed live write behavior. An earlier integration experiment sent the Preset `action` and `name` as query parameters; the live processor returned HTTP 200 with an application-level error (`{"ok":false,"error":"give the preset a name"}`). A demo handler reading form fields is not authoritative proof of the live firmware contract. Neither operation has a confirmed live success response or verified state-convergence behavior. Keep Preset loading and Profile mapping distinct, do not enable Remote-facing write controls, and validate the exact request encoding and resulting device state against the physical processor before implementation. See [live API discovery](docs/API_DISCOVERY.md#8-presets-and-profiles) and the [development handoff](docs/DEVELOPMENT_HANDOFF.md).
+
 ## Pages
 
 `GET /` is the control page, and `GET /tv` the on-screen display's page.
