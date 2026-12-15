@@ -57,7 +57,7 @@ class AspectRatioParserTests(unittest.TestCase):
         self.assertEqual(aspect_ratio_option(2.76), "2.76")
 
     def test_option_mapping_does_not_guess_unknown_values(self):
-        for value in (None, True, "2.39", 2.1, math.nan, math.inf, -math.inf):
+        for value in (None, True, "2.39", 2.1, 2.3900001, math.nan, math.inf, -math.inf):
             with self.subTest(value=value):
                 self.assertEqual(aspect_ratio_option(value), "")
 
