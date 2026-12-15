@@ -7,7 +7,11 @@ from ucapi import StatusCodes
 from ucapi.select import Attributes, Commands, States
 from ucapi_framework import SelectEntity
 
-from intg_tesseract.aspect_ratio import ASPECT_RATIO_OPTIONS, ASPECT_RATIO_VALUES, aspect_ratio_option
+from intg_tesseract.aspect_ratio import (
+    aspect_ratio_option,
+    ASPECT_RATIO_OPTIONS,
+    ASPECT_RATIO_VALUES,
+)
 
 if TYPE_CHECKING:
     from intg_tesseract.config import TesseractConfig
@@ -74,7 +78,6 @@ class TesseractProfileSelect(SelectEntity):
             return StatusCodes.SERVER_ERROR
 
         return StatusCodes.OK if loaded else StatusCodes.SERVER_ERROR
-
 
 
 class TesseractAspectRatioSelect(SelectEntity):
