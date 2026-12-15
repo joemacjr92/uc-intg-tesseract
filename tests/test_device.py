@@ -73,6 +73,7 @@ class DeviceValidationTests(unittest.IsolatedAsyncioTestCase):
             False,
             "2.39",
             2.1,
+            2.3900001,
             float("nan"),
             float("inf"),
             -float("inf"),
