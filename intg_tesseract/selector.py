@@ -1,4 +1,4 @@
-"""Select entity for loading saved Tesseract profiles."""
+"""Select entities for Tesseract VP settings and saved profiles."""
 
 import logging
 from typing import TYPE_CHECKING, Any
