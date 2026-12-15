@@ -71,14 +71,14 @@ async def test_aspect_ratio_select_syncs_authoritative_value():
     assert updates[-1][Attributes.STATE] == States.ON
     assert updates[-1][Attributes.OPTIONS] == [
         "Auto",
-        "1.78:1",
-        "1.85:1",
-        "2.00:1",
-        "2.20:1",
-        "2.39:1",
-        "2.76:1",
+        "1.78",
+        "1.85",
+        "2.00",
+        "2.20",
+        "2.39",
+        "2.76",
     ]
-    assert updates[-1][Attributes.CURRENT_OPTION] == "2.39:1"
+    assert updates[-1][Attributes.CURRENT_OPTION] == "2.39"
 
 
 @pytest.mark.asyncio
@@ -99,7 +99,7 @@ async def test_aspect_ratio_select_command_maps_label_to_api_value():
         return True
     entity = create_aspect_ratio_selects(make_config(), TesseractDevice(make_config()))[0]
     entity._device = SimpleNamespace(is_connected=True, set_aspect_ratio=set_aspect_ratio)
-    result = await entity._handle_command(entity, Commands.SELECT_OPTION, {"option": "2.20:1"})
+    result = await entity._handle_command(entity, Commands.SELECT_OPTION, {"option": "2.20"})
     assert result == StatusCodes.OK
     assert calls == [2.2]
 
@@ -108,5 +108,5 @@ async def test_aspect_ratio_select_command_maps_label_to_api_value():
 async def test_aspect_ratio_select_rejects_unknown_option():
     entity = create_aspect_ratio_selects(make_config(), TesseractDevice(make_config()))[0]
     entity._device = SimpleNamespace(is_connected=True)
-    result = await entity._handle_command(entity, Commands.SELECT_OPTION, {"option": "2.10:1"})
+    result = await entity._handle_command(entity, Commands.SELECT_OPTION, {"option": "2.10"})
     assert result == StatusCodes.BAD_REQUEST
