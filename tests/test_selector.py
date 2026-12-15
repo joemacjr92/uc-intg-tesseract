@@ -79,6 +79,15 @@ class SelectorTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(updates[-1][Attributes.CURRENT_OPTION], "2.39")
 
+    async def test_aspect_ratio_select_reports_unavailable_when_disconnected(self):
+        self.device.is_connected = False
+        entity = create_aspect_ratio_selects(self.config, self.device)[0]
+        updates = []
+        entity.update = updates.append
+        await entity.sync_state()
+        self.assertEqual(updates[-1][Attributes.STATE], States.UNAVAILABLE)
+        self.assertEqual(updates[-1][Attributes.OPTIONS], [])
+
     async def test_unknown_aspect_ratio_does_not_guess(self):
         self.device.aspect_ratio = 2.1
         entity = create_aspect_ratio_selects(self.config, self.device)[0]
