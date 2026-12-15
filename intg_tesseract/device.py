@@ -298,7 +298,7 @@ class TesseractDevice(PollingDevice):
 
         self._next_status_refresh = time.monotonic() + STATUS_REFRESH_INTERVAL
         try:
-            controls = await self._load_number_controls()
+            controls, aspect_ratio = await self._load_status_controls()
         except Exception:
             _LOG.warning("[%s] Unable to read current values before adjusting %s", self.name, control, exc_info=True)
             return False
