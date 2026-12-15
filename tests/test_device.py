@@ -11,7 +11,7 @@ from intg_tesseract.device import (
 )
 
 
-class DeviceValidationTests(unittest.TestCase):
+class DeviceValidationTests(unittest.IsolatedAsyncioTestCase):
     def test_polling_intervals_are_positive(self):
         self.assertGreater(EVENT_POLL_INTERVAL, 0)
         self.assertGreater(INFO_REFRESH_INTERVAL, 0)
@@ -68,7 +68,15 @@ class DeviceValidationTests(unittest.TestCase):
             push_update=Mock(),
         )
 
-        for value in (True, False, "2.39", 2.1, float("nan"), float("inf"), -float("inf")):
+        for value in (
+            True,
+            False,
+            "2.39",
+            2.1,
+            float("nan"),
+            float("inf"),
+            -float("inf"),
+        ):
             with self.subTest(value=value):
                 self.assertFalse(await TesseractDevice.set_aspect_ratio(fake, value))
         fake._client.request.assert_not_awaited()
@@ -82,7 +90,10 @@ class DeviceValidationTests(unittest.TestCase):
         from intg_tesseract.device import TesseractDevice
 
         for response in ({"ok": False, "error": "rejected"}, RuntimeError("transport")):
-            request = AsyncMock(side_effect=response) if isinstance(response, Exception) else AsyncMock(return_value=response)
+            if isinstance(response, Exception):
+                request = AsyncMock(side_effect=response)
+            else:
+                request = AsyncMock(return_value=response)
             fake = SimpleNamespace(
                 is_connected=True,
                 name="Test Tesseract",
