@@ -146,7 +146,7 @@ At the initial Ruff-enabled workflow run (run **131**, commit `a8ac9fbc49c823312
 - Unit tests: **69 passed**.
 - Ruff: failed on one import-order finding (`I001`) in `intg_tesseract/driver.py`.
 
-The runtime file was intentionally not reformatted on this branch because runtime must remain byte-identical to `feature-validation`. The Ruff configuration therefore has a narrow, documented per-file exception for that existing import-order finding; all other selected Ruff checks remain enabled. The follow-up workflow run must be checked before describing CI as green.
+The runtime file was intentionally not reformatted on this branch because runtime must remain byte-identical to `feature-validation`. The Ruff configuration therefore has a narrow, documented per-file exception for that existing import-order finding; all other selected Ruff checks remain enabled. The follow-up workflow run **132** passed at commit `fd4979b7c418fd391f48753248469d467512597e`: compile, all 69 unit tests, and Ruff passed. Later documentation-only commits also triggered CI; check the latest branch-head run before beginning a new task.
 
 Validation evidence must be labeled accurately:
 - **Unit tests / CI** prove mocked and isolated behavior only.
