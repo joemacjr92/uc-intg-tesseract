@@ -8,9 +8,9 @@ from ucapi.select import Attributes, Commands, States
 from ucapi_framework import SelectEntity
 
 from intg_tesseract.aspect_ratio import (
-    aspect_ratio_option,
     ASPECT_RATIO_OPTIONS,
     ASPECT_RATIO_VALUES,
+    aspect_ratio_option,
 )
 
 if TYPE_CHECKING:
