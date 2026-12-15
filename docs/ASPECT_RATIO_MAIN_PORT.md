@@ -1,6 +1,6 @@
 # Aspect Ratio Select — Main-Branch Port Plan
 
-**Status:** Inspection complete; implementation not started  
+**Status:** Port implemented and packaged as 0.2.0; physical validation found two runtime defects (initial current-option mismatch and selected value not changing on the Tesseract Web UI). Investigation documented; corrective implementation not yet started  
 **Working branch:** `feature/aspect-ratio-select-main-port`  
 **Authoritative baseline:** `main` at `6a0ddaa8301c0b15eabd28764526037d1f38386c`  
 **Repository:** https://github.com/joemacjr92/uc-intg-tesseract
@@ -100,3 +100,75 @@ No merge to `main`, release, tag, or PR action is authorized by this plan alone.
 - Working branch: https://github.com/joemacjr92/uc-intg-tesseract/tree/feature/aspect-ratio-select-main-port
 
 This document records the reviewed port strategy. It does not claim that the feature has been implemented or tested on the main-based branch.
+
+
+## Physical validation report — 2026-12-15
+
+### User-observed behavior on the main-based 0.2.0 branch
+
+The entity is present in the Unfolded Circle Remote, but:
+
+1. It does not initialize with the processor's current aspect-ratio value.
+2. Selecting another option does not change the aspect-ratio value shown by the Tesseract Web UI.
+3. The same feature worked on `dev/framework-bootstrap` before the isolated port.
+
+This means the previous simulator/unit coverage was insufficient: it proved option-to-value mapping and mocked setter behavior, but did not prove the live `/api/status` value mapping or that the real processor accepts the write.
+
+### Confirmed regression: exact floating-point matching
+
+The development branch's `aspect_ratio_option()` maps numeric values with:
+
+```python
+math.isclose(float(value), api_value, rel_tol=0, abs_tol=1e-6)
+```
+
+The main-based port changed this to exact equality:
+
+```python
+number == api_value
+```
+
+That is an unjustified behavioral change from the known-working implementation. A status value with harmless floating-point representation noise (for example, `2.3900000001`) will map to an empty current option in the port, although the development branch maps it to `2.39`.
+
+**Next corrective change:** restore the development branch's tolerant comparison in `aspect_ratio_option()`, retaining the port's input type, Boolean, and finite-number checks. Add tests for representative floating-point noise within tolerance and for values outside tolerance. Do not broaden the tolerance beyond the known-working `1e-6`.
+
+### Write-path comparison: no confirmed code-level explanation yet
+
+The development and main-based branches were compared for the Aspect Ratio path:
+
+- Both selector command handlers accept `Commands.SELECT_OPTION`, map the selected label through `ASPECT_RATIO_VALUES`, and call `device.set_aspect_ratio()`.
+- Both setters issue `POST /api/params` with only `{"aspect_force": <numeric value>}`.
+- Both use the same `TesseractApiClient.request()` implementation, which sends POST `data` as form data.
+- Both setters update local state and call `push_update()` only after the request returns without a transport exception or an API response containing `ok: false`.
+- The port's exact supported-value check is not expected to reject values from its own selector, because the selector passes the exact constant from `ASPECT_RATIO_VALUES`.
+
+Therefore, source comparison alone does not establish why the live processor value fails to change. Do not change the endpoint, encoding, or payload speculatively. The live request/response must be observed first.
+
+### Next steps — in order
+
+1. **Restore tolerant readback mapping.** Make the minimal `aspect_ratio_option()` correction described above and add regression tests. This addresses the confirmed initialization regression.
+2. **Capture one live selection attempt.** On the local 0.2.0 branch, select a clearly different value (for example, Auto to 2.39) while capturing integration debug logs. Record:
+   - selected UC option and mapped numeric value;
+   - whether `set_aspect_ratio()` is entered and passes the connected/value guards;
+   - exact HTTP method, URL, content type, and POST body sent to `/api/params`;
+   - HTTP status and complete decoded response body;
+   - whether the integration logs the success message or an exception/API rejection.
+3. **Read back the processor immediately.** Independently request `GET /api/status` after the selection and record `params.aspect_force`. Compare it with the value before selection. Do not rely only on the integration's local `_aspect_ratio`, because the setter currently updates that optimistically after a non-rejected response.
+4. **Compare with the known-working dev behavior.** If the live request from the port differs in URL, content type, body, or response handling, identify the exact source of that difference before changing code. If the request is identical but the processor does not apply it, verify the live API contract and the actual response semantics.
+5. **Add a regression test for the discovered failure.** Tests must verify the actual request contract and response/readback behavior, not only a mocked method returning `{"ok": true}`.
+6. **Re-run CI and physical validation.** Confirm initial option reflects the real current value; select each supported option (at minimum Auto and one non-Auto value); confirm the Tesseract Web UI and a fresh `/api/status` read both show the selected value; confirm subsequent integration refresh does not revert it.
+
+### Guardrails for the corrective work
+
+- Continue only on `feature/aspect-ratio-select-main-port`; `main` remains untouched.
+- Keep the change isolated to Aspect Ratio behavior. Do not alter the 18 Number entities, their API scaling/validation/adjustment behavior, profile selector behavior, sensors, or polling cadence.
+- Use `dev/framework-bootstrap` as a behavioral reference only; do not merge, rebase, or wholesale-copy it.
+- Do not claim physical validation based on simulator or unit tests.
+- No PR, merge, tag, or release is authorized by this investigation.
+
+### Relevant source comparison
+
+- Known-working development parser: https://github.com/joemacjr92/uc-intg-tesseract/blob/dev/framework-bootstrap/intg_tesseract/aspect_ratio.py
+- Main-based port parser: https://github.com/joemacjr92/uc-intg-tesseract/blob/feature/aspect-ratio-select-main-port/intg_tesseract/aspect_ratio.py
+- Main-based port setter: https://github.com/joemacjr92/uc-intg-tesseract/blob/feature/aspect-ratio-select-main-port/intg_tesseract/device.py
+- Working branch: https://github.com/joemacjr92/uc-intg-tesseract/tree/feature/aspect-ratio-select-main-port
