@@ -44,6 +44,6 @@ def aspect_ratio_option(value: float | None) -> str:
     if not math.isfinite(number):
         return ""
     for label, api_value in ASPECT_RATIO_VALUES.items():
-        if number == api_value:
+        if math.isclose(number, api_value, rel_tol=0, abs_tol=1e-6):
             return label
     return ""
