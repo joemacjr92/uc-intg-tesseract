@@ -6,7 +6,12 @@ from ucapi.select import Attributes, Commands, States
 
 from intg_tesseract.config import TesseractConfig
 from intg_tesseract.device import TesseractDevice
-from intg_tesseract.selector import (TesseractAspectRatioSelect, TesseractProfileSelect, create_aspect_ratio_selects, create_selects)
+from intg_tesseract.selector import (
+    TesseractAspectRatioSelect,
+    TesseractProfileSelect,
+    create_aspect_ratio_selects,
+    create_selects,
+)
 
 
 def make_config():
@@ -64,7 +69,15 @@ async def test_aspect_ratio_select_syncs_authoritative_value():
     entity.update = updates.append
     await entity.sync_state()
     assert updates[-1][Attributes.STATE] == States.ON
-    assert updates[-1][Attributes.OPTIONS] == ["Auto", "1.78:1", "1.85:1", "2.00:1", "2.20:1", "2.39:1", "2.76:1"]
+    assert updates[-1][Attributes.OPTIONS] == [
+        "Auto",
+        "1.78:1",
+        "1.85:1",
+        "2.00:1",
+        "2.20:1",
+        "2.39:1",
+        "2.76:1",
+    ]
     assert updates[-1][Attributes.CURRENT_OPTION] == "2.39:1"
 
 

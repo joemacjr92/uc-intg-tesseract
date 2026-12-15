@@ -132,6 +132,7 @@ def reset_fake_client():
             "colour_adj": 0,
             "shadow_adj": 0,
             "depth_adj": 2.5,
+            "aspect_force": 0,
         },
         "limits": {
             "bright_adj": [-5, 5],
@@ -140,6 +141,7 @@ def reset_fake_client():
             "colour_adj": [-5, 5],
             "shadow_adj": [-5, 5],
             "depth_adj": [0, 5],
+            "aspect_force": [0, 3],
         },
     }
     FakeClient.requests = []

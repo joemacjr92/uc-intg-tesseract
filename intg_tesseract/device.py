@@ -209,7 +209,10 @@ class TesseractDevice(PollingDevice):
         """Set one supported aspect-ratio override through /api/params."""
         if not self.is_connected or not _is_finite_number(value):
             return False
-        if not any(math.isclose(float(value), option, rel_tol=0, abs_tol=1e-6) for option in ASPECT_RATIO_VALUES.values()):
+        if not any(
+            math.isclose(float(value), option, rel_tol=0, abs_tol=1e-6)
+            for option in ASPECT_RATIO_VALUES.values()
+        ):
             return False
         api_value = float(value)
         try:
@@ -218,8 +221,12 @@ class TesseractDevice(PollingDevice):
             _LOG.error("[%s] Unable to set aspect_force to %s", self.name, api_value, exc_info=True)
             return False
         if isinstance(response, Mapping) and response.get("ok") is False:
-            _LOG.error("[%s] Tesseract rejected aspect_force=%s: %s", self.name, api_value,
-                       response.get("error", "unknown API error"))
+            _LOG.error(
+                "[%s] Tesseract rejected aspect_force=%s: %s",
+                self.name,
+                api_value,
+                response.get("error", "unknown API error"),
+            )
             return False
         self._aspect_ratio = api_value
         self._next_status_refresh = time.monotonic() + STATUS_REFRESH_INTERVAL
