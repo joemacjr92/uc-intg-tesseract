@@ -389,6 +389,20 @@ The defaults are a separate map and must not be substituted for current `params`
 
 Do not infer enum labels or meanings from numeric limits alone. For settings whose limits are integer ranges, valid values may represent enumerated choices rather than a continuous slider.
 
+### Aspect-ratio override follow-up (2026-12-15)
+
+A follow-up comparison of three `GET /api/status` captures was made while changing the Tesseract OSD's aspect-ratio selection:
+
+| OSD selection | `params.aspect_force` |
+|---|---:|
+| Auto | 0 |
+| 2.20:1 | 2.2 |
+| 2.39:1 | 2.39 |
+
+In the 2.39:1 capture, `params.aspect_mode` remained `0`, and the top-level runtime `aspect` remained `1.778`. This supports treating `aspect_force` as the selected OSD aspect-ratio override, distinct from the runtime-detected picture shape and `aspect_mode`.
+
+The user reports the fixed OSD choices are Auto, 1.78:1, 1.85:1, 2.00:1, 2.20:1, 2.39:1, and 2.76:1. The live `limits.aspect_force` range is `[0, 3]`; this range does not enumerate the valid choices. Dynamic option discovery has not been established, so the initial UC Select uses the user-confirmed fixed list.
+
 ## 5. HDMI input: `GET /api/hdmi`
 
 The captured response reported the HDMI input as inactive:
