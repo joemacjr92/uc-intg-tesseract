@@ -172,3 +172,51 @@ During and after coding:
 - Keep runtime changes mirrored byte-for-byte between `feature-validation` and `tests-and-docs`.
 - Update this handoff and architecture/API docs when decisions, behavior, validation evidence, or known limitations change.
 - Do not merge, rebase divergent histories, force-push, tag, release, or modify `main` without explicit approval.
+
+
+## 7. Preset/Profile investigation roadmap and historical handoff
+
+The earlier documentation branch `docs/preset-profile-api-next-steps` contained a development roadmap and a project handoff written around the v0.1.1 release. Their useful decisions and history are consolidated here; the old branch is not the current source of truth.
+
+### Current roadmap
+
+**Completed foundation and current Remote functionality**
+- Package metadata, driver startup, setup connectivity probe, shared serialized HTTP client, lifecycle, and typed parsing.
+- Playback/event monitoring and separate input/output signal monitoring.
+- Eighteen live Number controls, including Mid-tone Scaling conversion and explicit-only writes.
+- Aspect Ratio Select for the forced `aspect_force` override.
+- Unit-test and lint configuration, CI validation, simulator validation, and v0.1.1 release.
+
+**Preset/Profile API discovery still outstanding**
+- Obtain authoritative API documentation or firmware confirmation for Preset loading and Profile mapping.
+- Confirm whether each write must use a form body rather than query parameters.
+- Capture success and failure response bodies for both operations.
+- Verify the resulting active Preset and Profile mapping state after each operation.
+- Confirm how saved presets are enumerated and identified, and how active selection is reported.
+- Establish whether loading a Preset and assigning a Profile mapping are distinct user-facing actions.
+- Only after physical-device validation, design Remote-facing controls, state synchronization, and regression tests.
+
+**Other discovery / validation work**
+- Capture `/api/info`, `/api/status`, and `/api/events` during HDR10, Dolby Vision, paused, and no-playback conditions where those observations are still needed.
+- Verify event cursor retention, gap handling, and reconnect recovery against real transitions.
+- Verify enum labels and semantics before exposing additional settings.
+- Inspect other documented read endpoints only when tied to an agreed feature; defer broad CEC, image-analysis, and backup exploration.
+
+### Preset/Profile findings carried forward
+
+The supplied API reference documents two different operations:
+- `POST /api/presets`: `action=load` and `name=<preset-name>` to load an existing saved Preset.
+- `POST /api/profiles`: `kind=game|hdmi|film|video|sdr` and `preset=<name>` to assign a Preset to a source-category mapping; an empty preset clears the mapping.
+
+The earlier query-string Preset selector attempt returned HTTP 200 but an application-level error: `{"ok":false,"error":"give the preset a name"}`. A demo handler using form fields was found, but it is not authoritative evidence for live firmware. Neither operation has a confirmed live success response or verified state-convergence behavior. These writes remain unvalidated and must not be exposed as Remote controls until confirmed against the physical processor.
+
+### Historical release and pull-request record
+
+The prior handoff recorded:
+- v0.1.1 as the latest published release at the time; `driver.json` reported 0.1.1 while `pyproject.toml` still reported 0.1.0, with release versioning driven by `driver.json`.
+- PR #3 expanded unit coverage with 11 test files and 596 lines, without changing integration implementation. It was squash-merged at `3934d448be0b300b5a3cf399c73431df59addc2f`.
+- PR #4 added a test gate before ARM64, Docker, and draft-release jobs. It was merged at `6a0ddaa8301c0b15eabd28764526037d1f38386c`.
+- PR #5 proposed README Preset/Profile next-step documentation against `main`, was closed without merging, and its branch was retained for continued documentation work.
+- A subsequent build run detected the existing v0.1.1 tag and skipped ARM64, Docker, and draft-release jobs as expected; it did not create a new release.
+
+These are historical checkpoints, not assertions about current release or PR state. Verify current GitHub releases, tags, PRs, and workflow runs before acting on them. Do not modify published tags/releases or merge PRs without explicit approval.
