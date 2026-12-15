@@ -1,6 +1,6 @@
 # Aspect Ratio Select — Main-Branch Port Plan
 
-**Status:** Port implemented and packaged as 0.2.0; physical validation found two runtime defects (initial current-option mismatch and selected value not changing on the Tesseract Web UI). Investigation documented; corrective implementation not yet started  
+**Status:** Tolerant current-option matching restored and regression tests added on the main-based port; live write-path diagnosis remains pending physical request capture  
 **Working branch:** `feature/aspect-ratio-select-main-port`  
 **Authoritative baseline:** `main` at `6a0ddaa8301c0b15eabd28764526037d1f38386c`  
 **Repository:** https://github.com/joemacjr92/uc-intg-tesseract
@@ -172,3 +172,34 @@ Therefore, source comparison alone does not establish why the live processor val
 - Main-based port parser: https://github.com/joemacjr92/uc-intg-tesseract/blob/feature/aspect-ratio-select-main-port/intg_tesseract/aspect_ratio.py
 - Main-based port setter: https://github.com/joemacjr92/uc-intg-tesseract/blob/feature/aspect-ratio-select-main-port/intg_tesseract/device.py
 - Working branch: https://github.com/joemacjr92/uc-intg-tesseract/tree/feature/aspect-ratio-select-main-port
+
+
+## Corrective implementation — floating-point readback
+
+**Implemented on `feature/aspect-ratio-select-main-port`:**
+
+- Restored `math.isclose(number, api_value, rel_tol=0, abs_tol=1e-6)` in `aspect_ratio_option()`.
+- Retained the port's existing input validation: `None`, Booleans, non-numeric values, conversion failures, and non-finite numbers still map to an empty option.
+- Added focused tests covering harmless floating-point representation noise within tolerance and values outside the tolerance.
+- Kept the supported option list and API values unchanged.
+- No write-path code was changed as part of this correction.
+
+**Regression-test details:**
+
+- Within tolerance: `2.3900000001` maps to `2.39`; `1.7800009` maps to `1.78`; `2.0000005` maps to `2.00`.
+- Outside tolerance: `2.390002`, `1.7800011`, and `2.0000011` remain unknown.
+- Invalid values (including Booleans and non-finite floats) remain unknown.
+
+**Commit sequence:**
+
+- Parser fix: `10fb4d893db0826bd21cd25d3c4d5088272ebf23`
+- Regression tests: `fe0e7ab86f638beb75603128530e934529992fb6`
+
+**Validation status:** The changes are committed to the working branch. Unit tests and lint have not yet been run in this environment. No simulator or physical Tesseract validation is claimed.
+
+### Remaining work
+
+1. Run the focused aspect-ratio tests, then the complete test suite and configured Ruff/lint checks.
+2. Review the branch diff against `main` and confirm the 18 Number definitions and unrelated behavior remain unchanged.
+3. Confirm the local Windows checkout is on this branch and synchronized with the remote head. The local `C:\Users\josep\Projects\uc-intg-tesseract` checkout is not directly accessible from this session, so local status cannot be asserted here.
+4. Continue the documented live write capture: select a different option, record the actual POST request/response, and immediately read `GET /api/status`. Do not alter the write path until this evidence identifies the cause.
