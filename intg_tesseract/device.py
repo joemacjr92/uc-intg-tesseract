@@ -209,13 +209,9 @@ class TesseractDevice(PollingDevice):
         """Set one supported aspect-ratio override through /api/params."""
         if not self.is_connected or not _is_finite_number(value):
             return False
-        if not any(
-            math.isclose(float(value), option, rel_tol=0, abs_tol=1e-6)
-            for option in ASPECT_RATIO_VALUES.values()
-        ):
-            return False
-
         api_value = float(value)
+        if api_value not in ASPECT_RATIO_VALUES.values():
+            return False
         try:
             response = await self._client.request(
                 "POST",
