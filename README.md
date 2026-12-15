@@ -271,4 +271,4 @@ When reporting an issue, include the integration version, installation method (R
 
 ## Developer documentation
 
-For branch roles, development workflow, architecture, API discovery, implementation constraints, and validation status, see the [Development Handoff](docs/DEVELOPMENT_HANDOFF.md). Supporting references: [Tesseract API](API.md), [API discovery notes](docs/API_DISCOVERY.md), and [integration architecture](docs/ARCHITECTURE.md).
+For branch roles, development workflow, architecture, API discovery, implementation constraints, and validation status, see the [Development Handoff](docs/DEVELOPMENT_HANDOFF.md). Supporting references: [Tesseract API](API.md), [API discovery notes](docs/API_DISCOVERY.md), [integration architecture](docs/ARCHITECTURE.md), and [development guidelines](CONTRIBUTING.md).
