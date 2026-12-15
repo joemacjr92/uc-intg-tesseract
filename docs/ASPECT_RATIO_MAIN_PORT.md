@@ -195,11 +195,11 @@ Therefore, source comparison alone does not establish why the live processor val
 - Parser fix: `10fb4d893db0826bd21cd25d3c4d5088272ebf23`
 - Regression tests: `fe0e7ab86f638beb75603128530e934529992fb6`
 
-**Validation status:** The changes are committed to the working branch. Unit tests and lint have not yet been run in this environment. No simulator or physical Tesseract validation is claimed.
+**Validation status:** GitHub Actions workflow run #121 completed successfully for commit `81891ef2b9d90d3ae937f0e8d0d0e84262356bfb`. The workflow compiled the Python sources and ran the complete `python -m unittest discover -s tests -v` suite successfully. The repository's Tests workflow does not include Ruff/lint, and no separate lint run is claimed. No simulator or physical Tesseract validation is claimed.
 
 ### Remaining work
 
-1. Run the focused aspect-ratio tests, then the complete test suite and configured Ruff/lint checks.
+1. If desired, run a separate Ruff/lint check locally; the repository's current GitHub Tests workflow covers compileall and the complete unittest suite but does not configure a lint step.
 2. Review the branch diff against `main` and confirm the 18 Number definitions and unrelated behavior remain unchanged.
 3. Confirm the local Windows checkout is on this branch and synchronized with the remote head. The local `C:\Users\josep\Projects\uc-intg-tesseract` checkout is not directly accessible from this session, so local status cannot be asserted here.
 4. Continue the documented live write capture: select a different option, record the actual POST request/response, and immediately read `GET /api/status`. Do not alter the write path until this evidence identifies the cause.
