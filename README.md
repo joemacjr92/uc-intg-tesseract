@@ -4,7 +4,7 @@ An integration for monitoring and controlling a Tesseract Video Processor from a
 
 ## Project status
 
-**Implemented:** 22 read-only sensors and six tone-mapping Number entities. All six Number entities have been validated in the UC simulator, including their initial values and adjustment behavior. The Load Profile selector implementation is retained in the codebase but is not registered with the Remote.
+**Implemented:** 22 read-only sensors, six tone-mapping Number entities, and an Aspect Ratio Select entity. All six Number entities have been validated in the UC simulator, including their initial values and adjustment behavior. The Load Profile selector implementation is retained in the codebase but is not registered with the Remote.
 
 The 22 sensors cover playback state and separate input/output signal information. Playback state is polled from the incremental event endpoint every two seconds; signal information is refreshed independently every 30 seconds.
 
@@ -21,7 +21,7 @@ Six slider-style Number entities expose the Tesseract picture adjustments:
 
 Their current values and API limits are read from \`GET /api/status\`. The controls refresh at a conservative 60-second interval, and increments/decrements first refresh the current value. Explicit slider or stepper commands write only the selected setting through \`POST /api/params\`; connection and state synchronization never write settings. Depth uses the API's native 0..5 range, with 2.5 as its midpoint.
 
-The six controls use the ranges observed in the live API discovery: -5..5 for the first five, and 0..5 for Depth. The first five use 1.0 increments; Depth uses 0.5 increments.
+The Aspect Ratio Select exposes Auto, 1.78:1, 1.85:1, 2.00:1, 2.20:1, 2.39:1, and 2.76:1. It reads the selected override from `params.aspect_force` in `/api/status` and writes only that parameter through `/api/params`. The option list is fixed for now, based on the OSD choices observed on the live device.\n\nThe six controls use the ranges observed in the live API discovery: -5..5 for the first five, and 0..5 for Depth. The first five use 1.0 increments; Depth uses 0.5 increments.
 
 ## Technical source of truth
 

@@ -49,13 +49,13 @@ This document describes the component boundaries used by the integration. Device
 - Event cursor and event payload handling use the observed /api/events response and rollover contract.
 - Event polling runs every two seconds.
 - Signal snapshots refresh every 30 seconds.
-- Tone-mapping control values and limits refresh every 60 seconds; a failed refresh retains the last valid values.
+- Tone-mapping control values, limits, and the selected aspect-ratio override refresh every 60 seconds; a failed refresh retains the last valid values.
 - The shared HTTP client serializes all requests because the processor handles one request at a time.
 
 ### Entities
 
 - Playback and input/output signals are read-only sensor entities.
-- Load Profile is a select populated from saved profile names. Its live write behavior is still under investigation.
+- Aspect Ratio is a Select populated from the fixed OSD choices. Its current value is read from `params.aspect_force` in `/api/status`; explicit selections write only `aspect_force` through `/api/params`. Unknown device values do not get mapped to a guessed option.\n- Load Profile is a retained select implementation and is not registered with the Remote; its live write behavior remains unresolved.
 - Six Number entities expose Brightness, Punch, Highlights, Highlight Colour, Shadows, and Depth.
 - Number entity bounds and step are static constructor options in the UC framework. The first five controls use 1.0 increments; Depth uses 0.5 increments. Current values and live API bounds are parsed from /api/status and used to validate commands.
 - Depth uses the API's native 0..5 scale, with 2.5 as its midpoint.

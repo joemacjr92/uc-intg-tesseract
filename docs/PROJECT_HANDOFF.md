@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-04  
 **Repository:** https://github.com/joemacjr92/uc-intg-tesseract  
 **Active branch:** \`dev/framework-bootstrap\`  
-**Current Remote scope:** 22 read-only sensors and six tone-mapping Number entities. Load Profile selector code remains in the repository but is not exposed to the Remote.
+**Current Remote scope:** 22 read-only sensors, six tone-mapping Number entities, and the Aspect Ratio Select. Load Profile selector code remains in the repository but is not exposed to the Remote.
 
 ## 1. Project goal and boundaries
 

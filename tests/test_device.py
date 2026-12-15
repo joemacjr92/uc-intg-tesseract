@@ -55,6 +55,7 @@ class FakeClient:
             "colour_adj": 0,
             "shadow_adj": 0,
             "depth_adj": 2.5,
+            "aspect_force": 0,
         },
         "limits": {
             "bright_adj": [-5, 5],
@@ -63,11 +64,13 @@ class FakeClient:
             "colour_adj": [-5, 5],
             "shadow_adj": [-5, 5],
             "depth_adj": [0, 5],
+            "aspect_force": [0, 3],
         },
     }
     requests = []
     info_requests = 0
     closed = False
+    params_response = {"ok": True}
 
     def __init__(self, host, port):
         self.host = host
@@ -81,6 +84,8 @@ class FakeClient:
             return {"ok": True}
         if path == "status" and method == "GET":
             return self.status_response
+        if path == "params" and method == "POST":
+            return self.params_response
         assert method == "GET"
         if path == "info":
             type(self).info_requests += 1
@@ -140,6 +145,7 @@ def reset_fake_client():
     FakeClient.requests = []
     FakeClient.info_requests = 0
     FakeClient.closed = False
+    FakeClient.params_response = {"ok": True}
 
 
 @pytest.mark.asyncio
@@ -159,6 +165,7 @@ async def test_device_connect_and_disconnect(monkeypatch, device_config):
     assert processor.signal_state.output.width == 3840
     assert processor.presets == ["Profile 1", "Profile 2"]
     assert processor.selected_preset == ""
+    assert processor.aspect_ratio == 0.0
     assert FakeClient.info_requests == 1
 
     await processor.disconnect()
@@ -359,3 +366,56 @@ async def test_device_connection_failure(monkeypatch, device_config):
 
     await processor.disconnect()
     assert FakeClient.closed
+
+
+@pytest.mark.asyncio
+async def test_aspect_ratio_refreshes_from_status(monkeypatch, device_config):
+    monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
+    monkeypatch.setattr(device.time, "monotonic", lambda: 100.0)
+    processor = device.TesseractDevice(device_config)
+    assert await processor.connect()
+    assert processor.aspect_ratio == 0.0
+    FakeClient.status_response = {
+        **FakeClient.status_response,
+        "params": {**FakeClient.status_response["params"], "aspect_force": 2.39},
+    }
+    monkeypatch.setattr(device.time, "monotonic", lambda: 161.0)
+    await processor.poll_device()
+    assert processor.aspect_ratio == 2.39
+    await processor.disconnect()
+
+
+@pytest.mark.asyncio
+async def test_set_aspect_ratio_posts_only_selected_parameter(monkeypatch, device_config):
+    monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
+    processor = device.TesseractDevice(device_config)
+    assert await processor.connect()
+    request_count = len(FakeClient.requests)
+    assert await processor.set_aspect_ratio(2.39)
+    assert FakeClient.requests[-1] == ("POST", "params", None, {"aspect_force": 2.39})
+    assert len(FakeClient.requests) == request_count + 1
+    assert processor.aspect_ratio == 2.39
+    await processor.disconnect()
+
+
+@pytest.mark.asyncio
+async def test_set_aspect_ratio_rejects_unsupported_value_without_request(monkeypatch, device_config):
+    monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
+    processor = device.TesseractDevice(device_config)
+    assert await processor.connect()
+    request_count = len(FakeClient.requests)
+    assert not await processor.set_aspect_ratio(2.1)
+    assert len(FakeClient.requests) == request_count
+    assert processor.aspect_ratio == 0.0
+    await processor.disconnect()
+
+
+@pytest.mark.asyncio
+async def test_set_aspect_ratio_api_rejection_preserves_current_value(monkeypatch, device_config):
+    monkeypatch.setattr(device, "TesseractApiClient", FakeClient)
+    processor = device.TesseractDevice(device_config)
+    assert await processor.connect()
+    FakeClient.params_response = {"ok": False, "error": "rejected"}
+    assert not await processor.set_aspect_ratio(2.39)
+    assert processor.aspect_ratio == 0.0
+    await processor.disconnect()

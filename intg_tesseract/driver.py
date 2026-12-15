@@ -6,6 +6,7 @@ from intg_tesseract.config import TesseractConfig
 from intg_tesseract.device import TesseractDevice
 from intg_tesseract.number import create_numbers
 from intg_tesseract.sensor import create_sensors
+from intg_tesseract.selector import create_aspect_ratio_selects
 
 
 class TesseractDriver(BaseIntegrationDriver[TesseractDevice, TesseractConfig]):
@@ -17,6 +18,7 @@ class TesseractDriver(BaseIntegrationDriver[TesseractDevice, TesseractConfig]):
             entity_classes=[
                 lambda config, device: [
                     *create_sensors(config, device),
+                    *create_aspect_ratio_selects(config, device),
                     *create_numbers(config, device),
                 ]
             ],
