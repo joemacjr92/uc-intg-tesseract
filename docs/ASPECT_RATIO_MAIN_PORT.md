@@ -1,6 +1,6 @@
 # Aspect Ratio Select — Main-Branch Port Plan
 
-**Status:** Tolerant current-option matching restored and regression tests added on the main-based port; live write-path diagnosis remains pending physical request capture  
+**Status:** Aspect Ratio Select implementation and floating-point readback fix are in place; initial UC command-registration failure cleared after a clean restart; preparing the 0.2.0 release build  
 **Working branch:** `feature/aspect-ratio-select-main-port`  
 **Authoritative baseline:** `main` at `6a0ddaa8301c0b15eabd28764526037d1f38386c`  
 **Repository:** https://github.com/joemacjr92/uc-intg-tesseract
@@ -203,3 +203,57 @@ Therefore, source comparison alone does not establish why the live processor val
 2. Review the branch diff against `main` and confirm the 18 Number definitions and unrelated behavior remain unchanged.
 3. Confirm the local Windows checkout is on this branch and synchronized with the remote head. The local `C:\Users\josep\Projects\uc-intg-tesseract` checkout is not directly accessible from this session, so local status cannot be asserted here.
 4. Continue the documented live write capture: select a different option, record the actual POST request/response, and immediately read `GET /api/status`. Do not alter the write path until this evidence identifies the cause.
+
+
+## Physical validation follow-up — clean restart restored operation (2026-12-15)
+
+### What happened
+
+After updating the Tesseract IP address, the Remote advertised the Aspect Ratio Select entity, but selecting an option produced this UC API warning:
+
+```text
+Cannot execute command 'select_option' for
+'select.tesseract_10_0_0_26.aspect_ratio': no configured entity found
+```
+
+The command was rejected locally by the Unfolded Circle runtime with a 404. It did not reach the Aspect Ratio selector handler or the Tesseract HTTP API. This was therefore not evidence of a bad `/api/params` request or an incorrect `aspect_force` payload.
+
+A clean restart of the relevant components/equipment restored operation. The user reports that the integration is now working.
+
+### Findings and limits
+
+- The UC entity had been advertised as available, but the command router did not have a configured entity registered for it at that moment.
+- Source inspection confirmed that the working branch registers `create_aspect_ratio_selects()` in `TesseractDriver`, and `TesseractAspectRatioSelect` supplies a `cmd_handler` for `Commands.SELECT_OPTION`.
+- The same registration/handler pattern is present in `dev/framework-bootstrap`.
+- A clean restart cleared the observed failure.
+- **Root cause is not established.** The evidence is consistent with stale runtime/entity registration state after the IP/configuration change, but this remains a hypothesis, not a confirmed diagnosis.
+- No code change was made in response to this 404. Do not add speculative registration workarounds or change the Tesseract API write contract based on this incident.
+
+### Current validation status
+
+- [x] Floating-point readback tolerance restored (`abs_tol=1e-6`).
+- [x] Regression tests added for values inside and outside that tolerance.
+- [x] GitHub Actions unit-test workflow #121 passed for the code/test changes.
+- [x] User reports that a clean restart restored the integration/Remote operation.
+- [ ] Record a fresh physical check that the Aspect Ratio Select initializes to the actual current Tesseract value after restart.
+- [ ] Record a fresh physical check that changing an option updates Tesseract and survives the next normal status refresh.
+- [ ] Confirm the remaining supported choices, or explicitly record a narrower smoke test if time is limited.
+- [ ] Complete release-branch diff, packaging, and release workflow checks before creating the 0.2.0 draft release.
+
+The restart recovery is a positive physical observation, but it does not by itself establish that every option was tested or that the original registration failure's root cause is known.
+
+## Release-build handoff — version 0.2.0
+
+The working branch currently declares version `0.2.0` in both `driver.json` and `pyproject.toml`.
+
+The repository's `.github/workflows/build.yml` workflow is named **Build & Draft Release**. It:
+
+1. Runs compileall and the full unittest suite.
+2. Checks whether tag/release `v0.2.0` already exists.
+3. Builds the ARM64 Remote-install bundle on an ARM64 GitHub runner.
+4. Builds and pushes the multi-platform Docker image (`linux/amd64` and `linux/arm64`) to GHCR.
+5. Creates a **draft** GitHub release with the install archive and SHA-256 checksum.
+
+The workflow supports manual dispatch and checks out the selected ref. For a branch build, select `feature/aspect-ratio-select-main-port` in the Actions workflow's branch selector. The release action creates the `v0.2.0` tag at the workflow commit and creates a draft release; this is not a merge to `main` and does not publish the draft release.
+
+Before dispatch, the new release-preparation session must verify the current branch/head, clean working tree, CI status, version consistency, whether `v0.2.0` is already tagged/released, and the diff against `main`. Do not merge to `main`. Do not publish the draft release without the user's explicit approval.
