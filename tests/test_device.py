@@ -125,6 +125,27 @@ class DeviceValidationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIs(controls, parsed_controls)
         self.assertEqual(aspect_ratio, 2.2)
 
+    async def test_status_refresh_updates_aspect_ratio_with_number_controls(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock, Mock
+
+        from intg_tesseract.device import TesseractDevice
+
+        controls = {"brightness": object()}
+        fake = SimpleNamespace(
+            name="Test Tesseract",
+            _load_status_controls=AsyncMock(return_value=(controls, 2.39)),
+            _number_controls={},
+            _aspect_ratio=None,
+            _next_status_refresh=0.0,
+            push_update=Mock(),
+        )
+
+        self.assertTrue(await TesseractDevice._refresh_number_controls(fake))
+        self.assertIs(fake._number_controls, controls)
+        self.assertEqual(fake._aspect_ratio, 2.39)
+        fake.push_update.assert_called_once()
+
     async def test_adjustment_direction_remains_main_branch_behavior(self):
         from types import SimpleNamespace
         from unittest.mock import AsyncMock, Mock
