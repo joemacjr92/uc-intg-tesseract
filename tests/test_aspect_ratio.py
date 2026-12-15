@@ -56,8 +56,18 @@ class AspectRatioParserTests(unittest.TestCase):
         self.assertEqual(aspect_ratio_option(2.39), "2.39")
         self.assertEqual(aspect_ratio_option(2.76), "2.76")
 
-    def test_option_mapping_does_not_guess_unknown_values(self):
-        for value in (None, True, "2.39", 2.1, 2.3900001, math.nan, math.inf, -math.inf):
+    def test_option_mapping_accepts_floating_point_noise_within_tolerance(self):
+        self.assertEqual(aspect_ratio_option(2.3900000001), "2.39")
+        self.assertEqual(aspect_ratio_option(1.7800009), "1.78")
+        self.assertEqual(aspect_ratio_option(2.0000005), "2.00")
+
+    def test_option_mapping_rejects_values_outside_tolerance(self):
+        for value in (2.390002, 1.7800011, 2.0000011, 2.1):
+            with self.subTest(value=value):
+                self.assertEqual(aspect_ratio_option(value), "")
+
+    def test_option_mapping_rejects_invalid_or_unknown_values(self):
+        for value in (None, True, False, "2.39", math.nan, math.inf, -math.inf):
             with self.subTest(value=value):
                 self.assertEqual(aspect_ratio_option(value), "")
 
