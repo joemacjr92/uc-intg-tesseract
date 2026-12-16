@@ -157,7 +157,7 @@ The planned release version is now set to **0.3.0** on both release-preparation 
 | Branch | Current relevant head | Notes |
 |---|---|---|
 | feature-validation | `5881b6a0e5f8b0110524ec6e9e133299d1e93bab` | Version 0.3.0 and development tooling metadata committed |
-| tests-and-docs | `20aa089fc752ffb2e62ad49309664c2c63b21d70` | Mirrored version and pyproject metadata; candidate workflow and release docs remain here |
+| tests-and-docs | `c92e328f5967a7942dce3bd1a43deba8522678fb` | Current head; mirrored version metadata plus release-preparation documentation and candidate workflow |
 | main | `1ffadab20601b8e50f0f507be9c17634d28f355e` (last verified baseline) | Must remain untouched until explicit promotion approval |
 
 ### Latest CI evidence
