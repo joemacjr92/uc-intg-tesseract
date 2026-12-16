@@ -181,7 +181,7 @@ jobs:
           if docker buildx imagetools inspect "$IMAGE:$TAG" >/dev/null 2>&1; then
             [[ "$RESUME" == "true" ]] || { echo "Image $IMAGE:$TAG exists; enable resume_existing only to resume a partial release"; exit 1; }
             docker buildx imagetools inspect "$IMAGE:$TAG" --raw > manifest.json
-            jq -e --arg sha "$EXPECTED_SHA" --arg version "$VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64"))] | length == 2)' manifest.json
+            jq -e --arg sha "$EXPECTED_SHA" --arg version "$VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' manifest.json
             DIGEST="$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '/Digest:/ {print $2; exit}')"
             echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
             echo 'exists=true' >> "$GITHUB_OUTPUT"
@@ -224,7 +224,7 @@ jobs:
         run: |
           set -euo pipefail
           docker buildx imagetools inspect "$IMAGE:$TAG" --raw > manifest.json
-          jq -e '[.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64"))] | length == 2' manifest.json
+          jq -e '([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' manifest.json
           jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version' manifest.json
           ACTUAL_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '/Digest:/ {print $2; exit}')"
           test "$ACTUAL_DIGEST" = "$EXPECTED_DIGEST"
