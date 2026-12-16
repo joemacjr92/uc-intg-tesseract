@@ -4,12 +4,8 @@ from collections.abc import Mapping
 from typing import Any
 
 
-def parse_dtm_presets(response: Any) -> list[int]:
-    """Return the available DTM slot numbers from /api/dtm-presets.
-
-    Slot names are intentionally not used for entity identity: the Remote
-    exposes three stable, numbered recall actions.
-    """
+def parse_dtm_presets(response: Any) -> dict[int, str]:
+    """Return the available DTM slot names keyed by their stable slot numbers."""
     if not isinstance(response, Mapping):
         raise ValueError("DTM preset response must be an object")
 
@@ -17,7 +13,7 @@ def parse_dtm_presets(response: Any) -> list[int]:
     if not isinstance(slots, list):
         raise ValueError("DTM preset response must contain a slots list")
 
-    parsed: list[int] = []
+    parsed: dict[int, str] = {}
     for item in slots:
         if not isinstance(item, Mapping):
             raise ValueError("Each DTM preset slot must be an object")
@@ -26,6 +22,9 @@ def parse_dtm_presets(response: Any) -> list[int]:
             raise ValueError(f"Invalid DTM preset slot: {slot!r}")
         if slot in parsed:
             raise ValueError(f"Duplicate DTM preset slot: {slot}")
-        parsed.append(slot)
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"Invalid DTM preset name for slot {slot}: {name!r}")
+        parsed[slot] = name
 
-    return sorted(parsed)
+    return dict(sorted(parsed.items()))
