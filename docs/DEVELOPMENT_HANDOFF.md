@@ -279,3 +279,46 @@ Explicit exclusions: no DTM Select, no active-slot sensor/state, no save/delete 
 7. Complete physical Remote validation. When HDR10 playback is available, separately verify parameter convergence and real processing effect.
 
 Do not modify `main`, merge branches, tag, release, force-push, or perform unrelated refactoring without explicit approval. GitHub is the source of truth; do not require local checkout work unless needed and agreed.
+
+
+## 10. DTM Button implementation — current handoff (2026-12-15)
+
+The DTM preset recall feature is implemented on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`.
+
+### Runtime files
+
+- `intg_tesseract/dtm_parser.py` — validates the `slots` array and returns unique slot numbers 1–3.
+- `intg_tesseract/dtm_button.py` — creates exactly three momentary Button entities.
+- `intg_tesseract/device.py` — discovers slots once during connection setup and recalls a discovered slot through the shared API client.
+- `intg_tesseract/driver.py` — registers the three Buttons.
+
+### Entity behavior
+
+- IDs: `button.<device_identifier>.dtm_preset_1`, `_2`, and `_3`.
+- Names: `<device name> Load DTM Preset 1`, 2, and 3.
+- A button is available only when the device is connected and the corresponding slot was discovered.
+- Pressing a button sends `GET /api/preset?dtm=<slot>`.
+- A successful command requires an object response with `ok: true`.
+- Discovery errors leave the DTM buttons unavailable but do not block normal device connection.
+- No extra polling, HTTP client, active-slot sensor, Select, save/delete, or preset administration was added.
+
+### Tests and current validation
+
+The following focused tests are on `tests-and-docs`:
+
+- `tests/test_dtm_parser.py`
+- `tests/test_dtm_device.py`
+- `tests/test_dtm_button.py`
+
+The first button-test CI run exposed two test-harness issues: framework entity updates require a registered API instance, and localized entity names are dictionaries. The test was corrected to stub the update call and inspect the English name. The next full `tests-and-docs` CI run is the authoritative check for the corrected test set.
+
+The current `feature-validation` workflow runs compile and unit tests. The `tests-and-docs` workflow additionally runs Ruff. Record exact workflow results before claiming CI success.
+
+### Still outstanding
+
+1. Confirm the latest `tests-and-docs` CI result (compile, full unit suite, Ruff).
+2. Validate the three Buttons in the UC simulator.
+3. Validate the entities and presses on the physical Unfolded Circle Remote.
+4. Separately, with HDR10 playback active, compare relevant DTM parameters before/after recall and assess actual image-processing behavior.
+
+The live API acceptance checks are complete and must not be repeated unnecessarily. Do not modify `main`, merge/promote branches, tag, or release without explicit approval.
