@@ -295,6 +295,6 @@ Names changed through the Tesseract UI will be picked up on the next integration
 - **Live Tesseract API:** discovery and all three recall requests were accepted. This proves API acceptance, not parameter convergence or actual HDR10 processing.
 - **UC simulator:** the original three buttons were confirmed working by the user. Dynamic name refresh still requires validation after this correction.
 - **Physical Unfolded Circle Remote:** dynamic name refresh has not yet been validated.
-- **Unit tests / CI:** updated parser, device, and button tests now cover API names, stable IDs, name updates, and retention after discovery failure. The latest CI result must be checked before claiming a pass.
+- **Unit tests / CI:** `tests-and-docs` run **198** passed: compile, all 88 unit tests, and Ruff. The corrected DTM parser, device, and button tests cover API names, stable IDs, name updates, and retention after discovery failure.
 
 No changes have been made to `main`, and no branch promotion, merge, tag, or release has been performed.
