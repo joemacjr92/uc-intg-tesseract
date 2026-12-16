@@ -100,6 +100,7 @@ class DtmPresetButtonTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(entity.attributes[button.Attributes.STATE], button.States.UNAVAILABLE)
 
     async def test_push_command_recalls_only_its_slot(self):
+        self.device._names = {1: "Cinema", 2: "Bright Room", 3: "Custom HDR"}
         entity = create_dtm_preset_buttons(self.config, self.device)[2]
         result = await entity._handle_command(entity, button.Commands.PUSH, None)
         self.assertEqual(result, StatusCodes.OK)
