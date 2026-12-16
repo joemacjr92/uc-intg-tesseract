@@ -224,7 +224,10 @@ class TesseractDevice(PollingDevice):
             return False
 
         if not isinstance(response, Mapping) or response.get("ok") is not True:
-            error = response.get("error", "missing or false ok response") if isinstance(response, Mapping) else "invalid response"
+            if isinstance(response, Mapping):
+                error = response.get("error", "missing or false ok response")
+            else:
+                error = "invalid response"
             _LOG.error("[%s] Tesseract rejected DTM preset slot %d: %s", self.name, slot, error)
             return False
 
