@@ -426,3 +426,19 @@ The design and test plan are documented in [Native OSD and navigation controls](
 **Implementation is not yet authorized to proceed past the discovery gate.** The API reference documents explicit show/hide commands and top-level `osd` / `osd_wanted` status fields, but does not define their semantics sufficiently to guarantee a correct toggle. First perform and record live status captures with the OSD hidden and visible, including validation of `GET /api/status?tv=1`. Only implement a toggle if the observation reliably represents actual visibility; otherwise return to the user with the limitation rather than guessing.
 
 The six navigation key codes are fixed by the Android API mapping in the design document. Runtime implementation, once the OSD visibility gate is resolved, belongs on `feature-validation`; documentation and authoritative tests belong on `tests-and-docs`. Do not modify `main` or perform release/promotion actions without explicit approval.
+
+
+## 14. OSD toggle contract clarified (2026-12-16)
+
+The user has explicitly decided that the Tesseract status field `osd` is the visibility indicator and that `osd == 0` means the OSD is off. Proceed on this agreed assumption; do not block implementation on further live API discovery.
+
+Implementation contract:
+- On each OSD Button press, fetch fresh `GET /api/status?lite=1`.
+- `osd == 0`: send `POST /api/osd?show=1`.
+- `osd == 1`: send `POST /api/osd?show=0`.
+- Missing, malformed, or non-binary values, or a failed status request: fail safely without sending the OSD command.
+- Do not use `osd_wanted`, a cached status value, or `?tv=1` as the toggle source.
+- Serialize the read/decide/write sequence to prevent concurrent button presses racing.
+- No OSD state sensor, Switch entity, or separate Show/Hide buttons.
+
+This is the user's accepted working assumption, not a newly captured physical-device verification. The full seven-Button design and test plan remain in [Native OSD and navigation controls](NATIVE_OSD_CONTROLS.md). The six navigation actions and their fixed Android key codes are unchanged. Continue implementation on `feature-validation`, documentation/tests on `tests-and-docs`, and leave `main` untouched absent explicit approval.
