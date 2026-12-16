@@ -125,6 +125,7 @@ The current Number specs define user-facing ranges, steps, decimal precision, AP
 
 - [`API.md`](../API.md) — canonical upstream endpoint and request reference, updated 2026-12-15.
 - [`docs/API_DISCOVERY.md`](API_DISCOVERY.md) — captured observations and response examples.
+- [`docs/REMOTE_FEATURE_REVIEW.md`](REMOTE_FEATURE_REVIEW.md) — 2026-12-15 review of Remote-appropriate API features and the proposed DTM preset recall work.
 - [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) — current component boundaries and runtime behavior.
 - [`README.md`](../README.md) — user-facing features, setup, and troubleshooting.
 - Runtime source of truth: `intg_tesseract/`.
@@ -219,3 +220,22 @@ The prior handoff recorded:
 - A subsequent build run detected the existing v0.1.1 tag and skipped ARM64, Docker, and draft-release jobs as expected; it did not create a new release.
 
 These are historical checkpoints, not assertions about current release or PR state. Verify current GitHub releases, tags, PRs, and workflow runs before acting on them. Do not modify published tags/releases or merge PRs without explicit approval.
+
+## 8. Remote-oriented API review and next DTM task
+
+The 2026-12-15 review is recorded in [`docs/REMOTE_FEATURE_REVIEW.md`](REMOTE_FEATURE_REVIEW.md). Read it before starting the DTM work.
+
+Key conclusions:
+
+- The current integration has 41 entities: 22 sensors, 18 Number controls, and one Aspect Ratio Select.
+- Keep the existing polling architecture and Aspect Ratio Select.
+- Do not add more fine-grained Number entities; the current set is already extensive for a Remote.
+- DTM preset recall is the strongest next Remote-oriented feature candidate.
+- If physical validation succeeds, expose three momentary Buttons for DTM slots 1, 2, and 3.
+- Do not create a DTM Select or active-slot sensor unless the API provides authoritative active-slot state.
+- Do not expose save/delete operations, full preset/profile administration, or unrelated advanced API features as part of this task.
+
+**Physical validation is a prerequisite, not yet complete.** The documented `GET /api/dtm-presets` and `GET /api/preset?dtm=1|2|3` routes must be tested against the actual Tesseract. Inspect application-level responses and verify that `/api/status` reflects the loaded DTM settings; HTTP 200 alone is insufficient. Do not use save/delete routes.
+
+For implementation, runtime changes belong on `feature-validation`; tests and documentation belong on `tests-and-docs`, with runtime files mirrored byte-for-byte. Preserve the branch protections and approval requirements in Section 1.
+
