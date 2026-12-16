@@ -3,84 +3,96 @@
 **Review date:** 2026-12-16  
 **Working branch:** `chore/release-workflow-redesign`  
 **Base branch:** `main`  
-**Scope:** CI consolidation and the new unified production release workflow.
+**Scope:** Shared CI validation and the unified production release workflow.
 
 ## Executive summary
 
-The redesign replaces the old v0.3.0-specific release workflow with one reusable validation workflow and one version-driven release workflow. The branch is based directly on the current `main` commit and is not behind it. No pull request has been merged, no production tag has been created or moved, and no GitHub Release or Docker image has been published by this redesign.
+The release workflow has been corrected to separate Docker build verification from publication of production tags. It builds and verifies a commit-specific staging image first; only after the ARM64 package and staging image both pass verification does the final publishing job create a manual Git tag and promote the staging digest to the versioned image tag and `latest`.
 
-The workflow implementation is substantially in place, but it is **not yet approved as production-ready**. The release workflow has not been executed end-to-end because doing so would create production artifacts. The latest actionlint attempt exposed a shellcheck warning in the linter invocation; that invocation has been corrected and must pass in CI before this review is closed.
+Workflow permissions now default to read-only. GHCR write permission is limited to the staging/promotion job, and GitHub content write permission is limited to the final publishing job. The publishing job is serialized because it advances the mutable `latest` tag.
+
+The redesign has not been executed as a production release. No production tag, GitHub Release, versioned Docker image, or `latest` image has been created or changed by this review. The existing v0.3.0 release and its artifacts remain out of scope.
 
 ## Existing v0.3.0 provenance — do not modify
 
 The live GitHub records confirm a source mismatch in the existing v0.3.0 release:
 
-- `main` is at `38289ffed897f46abbb65ad70a6cadddb52ad284`.
+- `main` was at `38289ffed897f46abbb65ad70a6cadddb52ad284`.
 - The successful legacy release workflow run [#49853545779](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49853545779) ran from that main commit and built both the ARM64 package and multi-platform Docker image.
 - The published `v0.3.0` tag points to `a4690ebcfcc7356dbc7c5072305d03b24204d2dc`.
 - The GitHub Release is already published and contains the ARM64 package and checksum.
 
 Therefore, the legacy run's build source and the published tag target are different commits. This redesign intentionally does not alter `v0.3.0`, its tag, its release assets, or the already-published Docker tags.
 
-## Implemented design
+## Release workflow design
 
-### Shared validation
+### 1. Resolve and validate one source
 
-`.github/workflows/validate.yml` is the single validation implementation, callable by other workflows and manually dispatchable. It checks:
+The manual entry point accepts a stable version and a source ref. The selected commit must be reachable from `main`. The tag entry point validates the pushed tag format and the tagged commit's reachability from `main`. Both routes verify that `driver.json` and `pyproject.toml` match the release version.
 
-1. `driver.json` and `pyproject.toml` versions match and use stable `MAJOR.MINOR.PATCH` format.
-2. Python sources compile.
-3. Unit tests pass.
-4. Ruff passes.
-5. GitHub Actions workflow definitions pass actionlint.
+The reusable validation workflow runs against the resolved commit SHA. It checks package metadata, actionlint, Python compilation, unit tests, and Ruff.
 
-The main-branch workflow and PR/feature-branch workflow both call this reusable workflow instead of maintaining separate copies of the validation steps.
+### 2. Build artifacts before creating a manual tag
 
-### Unified release workflow
+After shared validation:
 
-`.github/workflows/release.yml` has two entry points:
+- The ARM64 Remote package and SHA-256 checksum are built and uploaded as a workflow artifact.
+- The multi-platform Docker image is built from the same SHA and pushed only under the commit-specific staging tag `build-<source-sha>`.
+- The staging manifest is checked for matching OCI version and revision annotations and exactly one `linux/amd64` and one `linux/arm64` platform.
 
-- Manual dispatch with a version (without the `v` prefix), and an optional source ref reachable from `main`.
-- A pushed `vMAJOR.MINOR.PATCH` tag.
+The staging tag is separate from the production version tag and `latest`. An existing staging tag is reused only after verifying its metadata and platforms; mismatches fail closed. This supports recovery after an interrupted run without silently replacing a prior staging image.
 
-Both routes resolve one exact source SHA and use it for validation and both builds. The manual route creates its tag only after validation and the ARM64 and Docker builds have succeeded.
+For manual dispatch, the Git tag is created only after both package and Docker build verification have succeeded. For tag-push entry, the tag necessarily already exists.
 
-The workflow includes:
+### 3. Publish only after build verification
 
-- Version and source-reachability checks.
-- Refusal to overwrite an existing tag, published release, or mismatched existing image.
-- ARM64 Unfolded Circle package build and SHA-256 checksum.
-- Multi-platform Docker build for `linux/amd64` and `linux/arm64`.
-- Versioned GHCR image and `latest`, with OCI source/version/revision metadata.
-- Verification of the exact two-platform set, image metadata, digest consistency, package checksum, uploaded release assets, and draft state before publishing.
-- A guarded resume path for partial releases. Resume is allowed only when existing objects match the selected source SHA; existing release assets are never overwritten.
+The final publishing job:
 
-The Docker platform checks were tightened during this review to require exactly one `amd64` and one `arm64` manifest, rather than merely counting two matching entries. The Docker publishing job also has a shared concurrency group to prevent different version workflows from concurrently moving `latest`.
+1. Creates the manual Git tag if this was a manual dispatch and no matching tag existed.
+2. Checks that the current `latest` revision is an ancestor of the release source SHA before advancing it.
+3. Promotes the verified staging digest to the versioned Docker tag and `latest`.
+4. Verifies the promoted versioned tag and `latest` both resolve to the staging digest and retain the expected metadata/platforms.
+5. Creates a draft GitHub Release, uploads only missing ARM64 package/checksum assets, verifies downloaded assets and checksum, and publishes the release.
 
-## Review and CI results
+If a versioned image tag already exists during recovery, its digest must equal the verified staging digest. A different digest is never overwritten.
 
-- Earlier branch validation run [#49864739605](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49864739605) passed Python metadata validation, compilation, unit tests, and Ruff. It predated the actionlint addition and is not evidence that the current workflow files passed actionlint.
-- The first actionlint-enabled run [#49867641571](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49867641571) failed because shellcheck reported SC2046 on the command-substitution-based actionlint path.
-- The invocation was changed to add the Go binary directory to `GITHUB_PATH` and call `actionlint` directly. The corrected workflow passed in [run #49871375389](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49871375389) on commit `965e1b444a958392faff2d38f448b6b451443c78`.
-- The current release workflow has not been run as a release. Its actual GitHub Release publishing and GHCR publishing paths remain unverified in a live release.
+### 4. Permissions
 
-## Remaining review items / operational cautions
+The workflow default is `contents: read`.
 
-1. **Final-head CI:** The full validation workflow is green on the review-doc commit. If any further code or workflow edits are made, require a new green run on that newer head.
-2. **Release execution remains untested:** Do not describe this workflow as end-to-end release-tested until a future, explicitly approved version is run.
-3. **Serialized latest publishing:** The Docker publishing job now uses a shared concurrency group, so only one release can update `latest` at a time. GitHub Actions keeps at most one pending run in a concurrency group; if several releases are queued, a newer pending run can replace an older pending run. A canceled release must be explicitly rerun. The ancestry check remains a fail-closed guard, not an atomic registry compare-and-swap.
-4. **Recovery is intentionally conservative:** If a release stops after creating a tag, image, or draft, rerun the same version against the same source SHA with `resume_existing=true`. If any existing object points elsewhere or has different contents, stop and investigate rather than overwriting it.
-5. **Manual source selection:** The selected branch/commit must already be reachable from `main`, and both package metadata versions must equal the requested release version.
+- Source resolution and ARM64 build: `contents: read`.
+- Docker staging build: `contents: read`, `packages: write`.
+- Final tag/release/image promotion: `contents: write`, `packages: write`.
 
-## Current repository state and boundaries
+The reusable validation workflow retains read-only contents permission. No job receives broad write permissions merely because another job needs them.
+
+### 5. Concurrency and recovery
+
+The final publishing job uses a shared concurrency group for updates to the mutable `latest` tag. GitHub Actions allows one running and at most one pending job per concurrency group; a newer pending run can replace an older pending run. A canceled waiting release must therefore be deliberately rerun. The source-ancestry guard is fail-closed but is not an atomic registry compare-and-swap.
+
+For a partial release, rerun the same version against the exact same source SHA with `resume_existing=true`. The workflow verifies existing tags, staging images, versioned images, and draft releases before reuse. Existing release assets are retained; only missing assets are uploaded. Published releases and mismatched images/tags are not overwritten.
+
+GitHub Releases and GHCR cannot be updated atomically. If a step fails after tag creation or image promotion, inspect the complete partial state before resuming. Do not delete or move tags or overwrite published assets as a shortcut.
+
+## Validation evidence and limitations
+
+- Shared validation passed on commit `4bf125c27f6703578a140b8e8adee934e35ef4d0` in Actions run [#49871772616](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49871772616).
+- The corrected release workflow, staging-image logic, least-privilege permissions, and documentation were subsequently changed. They require a fresh validation run on the final branch head before the branch is ready for PR review.
+- The production release workflow has not been run end-to-end. GHCR staging/promotion and GitHub Release publication remain unverified in a real release, by design; this review did not authorize production publication.
+- Static workflow linting and shared validation do not prove that registry promotion or release recovery works against live GHCR/GitHub state. The first future release should be monitored carefully.
+
+## Repository boundaries
 
 - Working branch: `chore/release-workflow-redesign`.
-- Base: current `main` at `38289ffed897f46abbb65ad70a6cadddb52ad284`.
-- The branch was confirmed ahead of main and not behind it at the time of review.
-- The branch is not merged. No PR has been opened as part of this review.
-- No production tag, release, asset, or Docker image has been created or changed by this work.
-- Do not modify the existing v0.3.0 release or its provenance.
+- Base branch: `main`; do not merge automatically.
+- Do not modify the existing v0.3.0 tag, GitHub Release, assets, or Docker tags.
+- Do not create a production tag, publish a GitHub Release, or publish versioned/`latest` Docker tags without explicit approval.
+- The commit-specific staging image is an intermediate GHCR artifact created by a release run; it is not a production release tag.
 
-## Next step
+## Remaining checklist
 
-The shared validation workflow is green, including actionlint. Review any subsequent edits and confirm their CI before preparing the branch for the user's approval to open a PR. Do not merge to `main`, create a production tag, run a release, or publish artifacts without explicit approval.
+- [ ] Run shared validation on the final corrected branch head.
+- [ ] Review the final diff and branch relationship to `main`.
+- [ ] Open a PR against `main` only after final-head validation passes.
+- [ ] Do not merge without explicit approval.
+- [ ] Do not run the release workflow or publish production artifacts as part of this review.
