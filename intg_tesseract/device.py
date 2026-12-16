@@ -281,6 +281,9 @@ class TesseractDevice(PollingDevice):
                 )
                 return False
 
+            if not self.is_connected:
+                return False
+
             show = 1 if visibility == 0 else 0
             try:
                 response = await self._client.request(
@@ -293,8 +296,17 @@ class TesseractDevice(PollingDevice):
                 return False
 
             if not isinstance(response, Mapping) or response.get("ok") is not True:
-                error = response.get("error", "missing or false ok response") if isinstance(response, Mapping) else "invalid response"
-                _LOG.error("[%s] Tesseract rejected OSD %s request: %s", self.name, "show" if show else "hide", error)
+                error = (
+                    response.get("error", "missing or false ok response")
+                    if isinstance(response, Mapping)
+                    else "invalid response"
+                )
+                _LOG.error(
+                    "[%s] Tesseract rejected OSD %s request: %s",
+                    self.name,
+                    "show" if show else "hide",
+                    error,
+                )
                 return False
 
             _LOG.info("[%s] Tesseract OSD %s request accepted", self.name, "show" if show else "hide")
@@ -310,7 +322,7 @@ class TesseractDevice(PollingDevice):
             "select": 23,
             "back": 4,
         }
-        if not self.is_connected or direction not in key_codes:
+        if not self.is_connected or not isinstance(direction, str) or direction not in key_codes:
             return False
 
         key_code = key_codes[direction]
@@ -325,8 +337,17 @@ class TesseractDevice(PollingDevice):
             return False
 
         if not isinstance(response, Mapping) or response.get("ok") is not True:
-            error = response.get("error", "missing or false ok response") if isinstance(response, Mapping) else "invalid response"
-            _LOG.error("[%s] Tesseract rejected navigation key %s: %s", self.name, direction, error)
+            error = (
+                response.get("error", "missing or false ok response")
+                if isinstance(response, Mapping)
+                else "invalid response"
+            )
+            _LOG.error(
+                "[%s] Tesseract rejected navigation key %s: %s",
+                self.name,
+                direction,
+                error,
+            )
             return False
 
         _LOG.debug("[%s] Sent Tesseract navigation key %s (Android code %d)", self.name, direction, key_code)
