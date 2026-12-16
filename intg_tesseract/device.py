@@ -11,6 +11,7 @@ from ucapi_framework import DeviceEvents, PollingDevice
 from intg_tesseract.api_client import TesseractApiClient
 from intg_tesseract.aspect_ratio import ASPECT_RATIO_VALUES, parse_aspect_force
 from intg_tesseract.config import TesseractConfig
+from intg_tesseract.dtm_parser import parse_dtm_presets
 from intg_tesseract.events import parse_event_batch
 from intg_tesseract.exceptions import TesseractResponseError
 from intg_tesseract.number_parser import NumberControlState, parse_number_controls
@@ -59,6 +60,7 @@ class TesseractDevice(PollingDevice):
         self._aspect_ratio: float | None = None
         self._presets: list[str] = []
         self._selected_preset = ""
+        self._dtm_preset_slots: list[int] = []
         self._next_info_refresh = 0.0
         self._next_status_refresh = 0.0
         # PollingDevice emits CONNECTED only after its polling task is active.
@@ -91,6 +93,11 @@ class TesseractDevice(PollingDevice):
     def presets(self) -> list[str]:
         """Return the saved profile names available to the Remote."""
         return list(self._presets)
+
+    @property
+    def dtm_preset_slots(self) -> list[int]:
+        """Return the DTM preset slots discovered during connection setup."""
+        return list(self._dtm_preset_slots)
 
     @property
     def selected_preset(self) -> str:
@@ -165,6 +172,7 @@ class TesseractDevice(PollingDevice):
         self._state = batch.state
         self._event_cursor = batch.last
         await self._refresh_presets()
+        await self._refresh_dtm_presets()
         # Tone-mapping status is supplementary; failure must not prevent sensors
         # and the profile selector from connecting.
         await self._refresh_number_controls(publish=False)
@@ -185,6 +193,43 @@ class TesseractDevice(PollingDevice):
             self._presets = []
             self._selected_preset = ""
             _LOG.warning("[%s] Unable to load saved profiles from /api/presets", self.name, exc_info=True)
+
+    async def _refresh_dtm_presets(self) -> None:
+        """Discover the numbered DTM slots without blocking device monitoring."""
+        try:
+            response = await self._client.request("GET", "dtm-presets")
+            self._dtm_preset_slots = parse_dtm_presets(response)
+        except Exception:
+            self._dtm_preset_slots = []
+            _LOG.warning("[%s] Unable to discover DTM preset slots from /api/dtm-presets", self.name, exc_info=True)
+
+    async def load_dtm_preset(self, slot: int) -> bool:
+        """Recall one previously discovered DTM preset slot."""
+        if (
+            not self.is_connected
+            or isinstance(slot, bool)
+            or not isinstance(slot, int)
+            or slot not in self._dtm_preset_slots
+        ):
+            return False
+
+        try:
+            response = await self._client.request(
+                "GET",
+                "preset",
+                params={"dtm": slot},
+            )
+        except Exception:
+            _LOG.error("[%s] Unable to load DTM preset slot %d", self.name, slot, exc_info=True)
+            return False
+
+        if not isinstance(response, Mapping) or response.get("ok") is not True:
+            error = response.get("error", "missing or false ok response") if isinstance(response, Mapping) else "invalid response"
+            _LOG.error("[%s] Tesseract rejected DTM preset slot %d: %s", self.name, slot, error)
+            return False
+
+        _LOG.info("[%s] DTM preset slot %d recall accepted by Tesseract", self.name, slot)
+        return True
 
     async def load_preset(self, name: str) -> bool:
         """Load one saved profile after an explicit Remote selection."""
@@ -382,6 +427,7 @@ class TesseractDevice(PollingDevice):
             self._aspect_ratio = None
             self._presets = []
             self._selected_preset = ""
+            self._dtm_preset_slots = []
             self._event_cursor = None
             self._next_info_refresh = 0.0
             self._next_status_refresh = 0.0
