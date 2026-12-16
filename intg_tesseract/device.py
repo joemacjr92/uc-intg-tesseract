@@ -1,5 +1,6 @@
 """Tesseract device lifecycle and conservative event/signal polling."""
 
+import asyncio
 import logging
 import math
 import time
@@ -54,6 +55,8 @@ class TesseractDevice(PollingDevice):
     def __init__(self, device_config: TesseractConfig, **kwargs):
         super().__init__(device_config, poll_interval=EVENT_POLL_INTERVAL, **kwargs)
         self._client = TesseractApiClient(device_config.host, device_config.port)
+        # Protect the complete OSD read/decide/write operation, not just each HTTP request.
+        self._osd_toggle_lock = asyncio.Lock()
         self._event_cursor: int | None = None
         self._signal_state: TesseractSignalState | None = None
         self._number_controls: dict[str, NumberControlState] = {}
@@ -244,6 +247,89 @@ class TesseractDevice(PollingDevice):
             return False
 
         _LOG.info("[%s] DTM preset slot %d recall accepted by Tesseract", self.name, slot)
+        return True
+
+    async def toggle_osd(self) -> bool:
+        """Toggle OSD using a fresh, serialized visibility read from /api/status."""
+        if not self.is_connected:
+            return False
+
+        async with self._osd_toggle_lock:
+            if not self.is_connected:
+                return False
+
+            try:
+                status = await self._client.request("GET", "status", params={"lite": 1})
+            except Exception:
+                _LOG.error("[%s] Unable to read OSD visibility from /api/status", self.name, exc_info=True)
+                return False
+
+            if not isinstance(status, Mapping):
+                _LOG.error("[%s] Invalid /api/status response while toggling OSD", self.name)
+                return False
+
+            visibility = status.get("osd")
+            if (
+                isinstance(visibility, bool)
+                or not isinstance(visibility, (int, float))
+                or visibility not in (0, 1)
+            ):
+                _LOG.error(
+                    "[%s] Refusing OSD toggle because /api/status returned unsupported osd value: %r",
+                    self.name,
+                    visibility,
+                )
+                return False
+
+            show = 1 if visibility == 0 else 0
+            try:
+                response = await self._client.request(
+                    "POST",
+                    "osd",
+                    params={"show": show},
+                )
+            except Exception:
+                _LOG.error("[%s] Unable to %s Tesseract OSD", self.name, "show" if show else "hide", exc_info=True)
+                return False
+
+            if not isinstance(response, Mapping) or response.get("ok") is not True:
+                error = response.get("error", "missing or false ok response") if isinstance(response, Mapping) else "invalid response"
+                _LOG.error("[%s] Tesseract rejected OSD %s request: %s", self.name, "show" if show else "hide", error)
+                return False
+
+            _LOG.info("[%s] Tesseract OSD %s request accepted", self.name, "show" if show else "hide")
+            return True
+
+    async def send_navigation_key(self, direction: str) -> bool:
+        """Send one of the six fixed navigation keys to the foreground app."""
+        key_codes = {
+            "up": 19,
+            "down": 20,
+            "left": 21,
+            "right": 22,
+            "select": 23,
+            "back": 4,
+        }
+        if not self.is_connected or direction not in key_codes:
+            return False
+
+        key_code = key_codes[direction]
+        try:
+            response = await self._client.request(
+                "POST",
+                "key",
+                params={"code": key_code},
+            )
+        except Exception:
+            _LOG.error("[%s] Unable to send Tesseract navigation key %s", self.name, direction, exc_info=True)
+            return False
+
+        if not isinstance(response, Mapping) or response.get("ok") is not True:
+            error = response.get("error", "missing or false ok response") if isinstance(response, Mapping) else "invalid response"
+            _LOG.error("[%s] Tesseract rejected navigation key %s: %s", self.name, direction, error)
+            return False
+
+        _LOG.debug("[%s] Sent Tesseract navigation key %s (Android code %d)", self.name, direction, key_code)
         return True
 
     async def load_preset(self, name: str) -> bool:
