@@ -35,8 +35,5 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
-# Keep the documentation/tooling branch's runtime byte-identical to
-# feature-validation. The existing driver import order is intentionally not
-# reformatted here; all other configured Ruff rules remain enabled.
 [tool.ruff.lint.per-file-ignores]
 "intg_tesseract/driver.py" = ["I001"]
