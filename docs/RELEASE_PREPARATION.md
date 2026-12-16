@@ -135,3 +135,57 @@ The candidate workflow is not a publication workflow. A successful candidate run
 ## 9. Starting point for the next chat
 
 Read this document and docs/DEVELOPMENT_HANDOFF.md first. Begin with a read-only audit. The goal is to prepare a controlled release plan, not to perform the release. Present the branch promotion strategy and required workflow safeguards for approval before making changes.
+
+
+## 10. Updated release-preparation status — 2026-12-16
+
+This section supersedes earlier snapshot values in Sections 1, 2, 4, and 6 where they differ.
+
+### Version metadata
+
+The planned release version is now set to **0.3.0** on both release-preparation branches:
+
+- `feature-validation`: `driver.json` = 0.3.0; `pyproject.toml` = 0.3.0.
+- `tests-and-docs`: `driver.json` = 0.3.0; `pyproject.toml` = 0.3.0.
+- The `driver.json` blob is identical on both branches.
+- The `pyproject.toml` files are identical on both branches.
+- `pyproject.toml` on feature-validation now includes the `dev` extra (pytest, pytest-asyncio, Ruff) and matching pytest/Ruff configuration required by the candidate workflow.
+- README installation examples remain on the currently published v0.2.0 until v0.3.0 is actually published.
+
+### Current relevant commit SHAs
+
+| Branch | Current relevant head | Notes |
+|---|---|---|
+| feature-validation | `5881b6a0e5f8b0110524ec6e9e133299d1e93bab` | Version 0.3.0 and development tooling metadata committed |
+| tests-and-docs | `20aa089fc752ffb2e62ad49309664c2c63b21d70` | Mirrored version and pyproject metadata; candidate workflow and release docs remain here |
+| main | `1ffadab20601b8e50f0f507be9c17634d28f355e` (last verified baseline) | Must remain untouched until explicit promotion approval |
+
+### Latest CI evidence
+
+- Tests workflow passed on feature-validation commit `5881b6a0e5f8b0110524ec6e9e133299d1e93bab`.
+- Tests workflow passed on tests-and-docs commit `20aa089fc752ffb2e62ad49309664c2c63b21d70`.
+- Both runs include the repository's compile, unit-test, and Ruff checks.
+
+### Candidate build status
+
+The isolated `.github/workflows/candidate.yml` is committed on tests-and-docs. It has not yet been manually dispatched. The next candidate run must be started from the tests-and-docs branch with `source_ref` set to the exact feature-validation SHA:
+
+`5881b6a0e5f8b0110524ec6e9e133299d1e93bab`
+
+Expected output: a private GitHub Actions artifact containing the ARM64 install archive and its SHA-256 checksum. The candidate workflow does not publish Docker images, create tags, or create a GitHub release.
+
+Manual dispatch link: https://github.com/joemacjr92/uc-intg-tesseract/actions/workflows/candidate.yml
+
+### Remaining work before publication
+
+1. Run the candidate workflow from tests-and-docs against the exact feature-validation SHA above.
+2. Inspect the candidate job logs and downloaded archive: verify archive filename/layout, executable placement, driver metadata/logo, and SHA-256.
+3. Resolve any candidate-build failures; do not use the existing `build.yml`.
+4. Review the complete branch/commit diff against main, including the DTM and OSD/navigation work and the additional `tests/expand-unit-coverage` branch. Confirm exactly what is intended for v0.3.0.
+5. Prepare release notes and verify README/version references remain appropriate.
+6. Decide and explicitly approve the promotion strategy to main. Do not assume that merging tests-and-docs wholesale is correct.
+7. Only after candidate review and explicit approval: promote the approved source, create the v0.3.0 tag, and publish the approved GitHub/Docker artifacts. These are separate controlled actions.
+
+### Change-control reminder
+
+No changes have been made to main. No tag has been created or moved. No GitHub release has been created or published. No Docker image has been pushed. The legacy `build.yml` remains unsafe and must not be dispatched.
