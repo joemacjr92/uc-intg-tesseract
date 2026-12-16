@@ -494,7 +494,7 @@ Documentation updated:
 - Unit tests: **104 passed** in GitHub Actions run #232.
 - Compile check: passed in run #232.
 - Ruff: passed in run #232. The preceding run #231 caught one unused import, corrected in commit `a9e8ff1c1a3b6e4784a6056097e36c61f5f3b03f`.
-- Simulator: not yet validated.
+- Simulator: no live simulator session performed. Code-level compatibility review of `joemacjr92/uc-simulator` `feature-validation` HEAD `36f6fa83b9754796fdee6822407e9db332dfc696` confirms generic Button entity parsing, AVAILABLE/UNAVAILABLE state handling, and UC `push` command construction; this is not a simulator runtime validation.
 - Physical Remote: not validated.
 - Physical Tesseract: not validated.
 
