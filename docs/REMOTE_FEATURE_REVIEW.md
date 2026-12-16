@@ -266,31 +266,35 @@ No runtime implementation or change to `main` was made during this validation/re
 
 ## 9. DTM Button implementation status (2026-12-15)
 
-The physical API acceptance checks recorded above are complete, and the agreed runtime implementation has now been added to `feature-validation`.
+The physical API acceptance checks recorded above are complete, and the initial three-button runtime implementation was added to `feature-validation` and mirrored to `tests-and-docs`.
 
-The integration exposes exactly three momentary Buttons:
+The initial implementation used generic labels. A subsequent user clarification established the intended behavior: **the three button display names must be the exact names returned by `GET /api/dtm-presets`**, not labels generated from the slot number.
 
-- Load DTM Preset 1
-- Load DTM Preset 2
-- Load DTM Preset 3
+### Current intended behavior
 
-Implementation behavior:
+- Keep exactly three momentary Button entities with stable IDs:
+  - `button.<device_identifier>.dtm_preset_1`
+  - `button.<device_identifier>.dtm_preset_2`
+  - `button.<device_identifier>.dtm_preset_3`
+- Parse each slot's `slot` and `name` fields from `GET /api/dtm-presets`.
+- Use the API-provided name as the displayed button name, preserving the returned text.
+- Recall by numeric slot with `GET /api/preset?dtm=<slot>`; never derive the slot from the name.
+- Discover names on initial connection and reconnection.
+- Publish changed entity definitions through `BaseIntegrationDriver.update_entity()`, supported by the pinned `ucapi-framework==1.10.0`.
+- Retain the last valid names if discovery fails temporarily.
+- Do not add a DTM Select, active-slot state, save/delete operations, periodic polling, or another HTTP client.
 
-- Discover slot numbers once during connection setup using `GET /api/dtm-presets`.
-- Register all three fixed Button entities.
-- Mark a button available only while the device is connected and its slot was discovered.
-- On `push`, call `GET /api/preset?dtm=<slot>` through the existing serialized `TesseractApiClient`.
-- Treat the recall as successful only when the response is an object containing `ok: true`.
-- Do not poll for DTM slot state or represent an active slot.
+The API reference documents the response shape with placeholder names; the exact names returned by the live processor were not preserved in the earlier discovery notes. The implementation must therefore remain fully data-driven and must not hardcode example names.
 
-The runtime implementation is mirrored byte-for-byte to `tests-and-docs`. Focused parser, device, and button tests have been added on that branch.
+### Future synchronization
 
-### Remaining validation
+Names changed through the Tesseract UI will be picked up on the next integration connection/reconnection. Periodic rediscovery may be added later if needed. It is explicitly deferred for this implementation so that the existing conservative polling model is preserved.
 
-- **Unit tests / CI:** the button test harness required a correction after its first run; the corrected tests are on `tests-and-docs` and await the full CI result.
-- **UC simulator:** not yet validated.
-- **Physical Unfolded Circle Remote:** not yet validated.
-- **Live Tesseract API:** slot discovery and all three recall commands are accepted, tested separately from the integration.
-- **Actual HDR10 processing:** not yet validated; parameter convergence and image effect remain outstanding.
+### Validation status
+
+- **Live Tesseract API:** discovery and all three recall requests were accepted. This proves API acceptance, not parameter convergence or actual HDR10 processing.
+- **UC simulator:** the original three buttons were confirmed working by the user. Dynamic name refresh still requires validation after this correction.
+- **Physical Unfolded Circle Remote:** dynamic name refresh has not yet been validated.
+- **Unit tests / CI:** updated parser, device, and button tests now cover API names, stable IDs, name updates, and retention after discovery failure. The latest CI result must be checked before claiming a pass.
 
 No changes have been made to `main`, and no branch promotion, merge, tag, or release has been performed.
