@@ -77,6 +77,7 @@ GitHub Releases and GHCR cannot be updated atomically. If a step fails after tag
 ## Validation evidence and limitations
 
 - Shared validation passed on commit `4bf125c27f6703578a140b8e8adee934e35ef4d0` in Actions run [#49871772616](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49871772616).
+- After the release-flow redesign, the full shared validation also passed on commit `62478d2d6a2851358f65e1c26c5617664c3faa1d` in Actions run [#49873815798](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49873815798). That run completed all steps, including actionlint, compilation, unit tests, and Ruff. A final run is required for the subsequent small release-workflow hardening commit and this documentation update.
 - The corrected release workflow, staging-image logic, least-privilege permissions, and documentation were subsequently changed. They require a fresh validation run on the final branch head before the branch is ready for PR review.
 - The production release workflow has not been run end-to-end. GHCR staging/promotion and GitHub Release publication remain unverified in a real release, by design; this review did not authorize production publication.
 - Static workflow linting and shared validation do not prove that registry promotion or release recovery works against live GHCR/GitHub state. The first future release should be monitored carefully.
