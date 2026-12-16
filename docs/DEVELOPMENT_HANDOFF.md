@@ -287,7 +287,7 @@ The DTM preset recall feature is implemented on `feature-validation` and mirrore
 
 ### Runtime files
 
-- `intg_tesseract/dtm_parser.py` — validates the `slots` array and returns unique slot numbers 1–3.
+- `intg_tesseract/dtm_parser.py` — validates the `slots` array and returns API-provided names keyed by unique slot numbers 1–3.
 - `intg_tesseract/dtm_button.py` — creates exactly three momentary Button entities.
 - `intg_tesseract/device.py` — discovers slots once during connection setup and recalls a discovered slot through the shared API client.
 - `intg_tesseract/driver.py` — registers the three Buttons.
@@ -295,11 +295,11 @@ The DTM preset recall feature is implemented on `feature-validation` and mirrore
 ### Entity behavior
 
 - IDs: `button.<device_identifier>.dtm_preset_1`, `_2`, and `_3`.
-- Names: `DTM Preset 1`, `DTM Preset 2`, and `DTM Preset 3` (generic, independent of the configured device name).
+- Display names: the exact `name` returned by `/api/dtm-presets` for each slot. The earlier generic labels were an incomplete first implementation and have been superseded.
 - Entity IDs remain `button.<device_identifier>.dtm_preset_1`, `_2`, and `_3`; the corresponding Remote actions are generic slot-based controls.
 - Pressing a button sends `GET /api/preset?dtm=<slot>`.
 - A successful command requires an object response with `ok: true`.
-- Discovery errors leave the DTM buttons unavailable but do not block normal device connection.
+- Discovery errors retain the last valid names and do not block normal device connection. Buttons remain unavailable while the device is disconnected; slot availability follows the latest successful discovery.
 - No extra polling, HTTP client, active-slot sensor, Select, save/delete, or preset administration was added.
 
 ### Tests and current validation
@@ -316,7 +316,7 @@ The current `feature-validation` workflow runs compile and unit tests. The `test
 
 ### Follow-up: generic command names and simulator validation (2026-12-15)
 
-- Updated the user-facing Button names to `DTM Preset 1`, `DTM Preset 2`, and `DTM Preset 3`; they no longer include the configured Tesseract device name or the word `Load`.
+- The first implementation used generic slot labels. The user later clarified that button names must come from the API; this generic-label behavior is superseded by Section 11.
 - Kept the stable entity IDs `button.<device_identifier>.dtm_preset_1`, `_2`, and `_3` unchanged.
 - Updated `tests/test_dtm_button.py` to assert the generic display names.
 - User confirmed all three DTM buttons are working in the UC simulator.
@@ -328,6 +328,48 @@ The current `feature-validation` workflow runs compile and unit tests. The `test
 1. Confirm the latest `tests-and-docs` CI result (compile, full unit suite, Ruff).
 2. Validate the renamed entities and presses on the physical Unfolded Circle Remote.
 3. Separately, with HDR10 playback active, compare relevant DTM parameters before/after recall and assess actual image-processing behavior.
-4. Separately, with HDR10 playback active, compare relevant DTM parameters before/after recall and assess actual image-processing behavior.
+4. With HDR10 playback active, compare relevant DTM parameters before/after recall and assess actual image-processing behavior.
 
 The live API acceptance checks are complete and must not be repeated unnecessarily. Do not modify `main`, merge/promote branches, tag, or release without explicit approval.
+
+
+## 11. DTM preset names — API-driven entity definitions (2026-12-15)
+
+The user clarified that the DTM button labels must be the names returned by the Tesseract API. This is the intended behavior; generic labels such as `DTM Preset 1` are only a fallback before the first successful discovery.
+
+### Runtime contract
+
+- `parse_dtm_presets()` returns a mapping of numeric slot to API name: `{1: "...", 2: "...", 3: "..."}`.
+- Slot numbers remain the stable identity and recall key. Display names never determine which slot is loaded.
+- Entity IDs remain `button.<device_identifier>.dtm_preset_1`, `_2`, and `_3`.
+- The button entity definition is refreshed when its API-provided name changes. The pinned `ucapi-framework==1.10.0` includes `BaseIntegrationDriver.update_entity()`; the device exposes its driver reference, and the existing entity definition can be updated without replacing its identity.
+- Discover on initial connection and reconnection only. Periodic rediscovery is a future enhancement, not part of the current implementation.
+- If discovery fails, retain the last valid name mapping. Do not clear valid names because of a transient API or parsing failure.
+- On disconnect, retain names but mark buttons unavailable through the normal entity state synchronization.
+- Do not add a DTM active-slot sensor, Select, save/delete actions, or another polling loop/client.
+
+### Runtime changes
+
+- `intg_tesseract/dtm_parser.py`: retains and validates each slot's non-empty string `name`.
+- `intg_tesseract/device.py`: stores the slot/name mapping, exposes a name lookup, refreshes it on connection, publishes changes, and retains the last valid mapping on failure/disconnect.
+- `intg_tesseract/dtm_button.py`: initializes from the discovered name or a temporary fallback, and uses `driver.update_entity(self)` when the API name changes.
+- `intg_tesseract/driver.py`: no change expected; the three stable entities remain registered as before.
+
+### Tests
+
+Updated focused tests on `tests-and-docs` cover:
+
+- Parsing and sorting slot/name pairs, including exact name preservation.
+- Rejection of malformed, missing, empty, or non-string names.
+- Successful discovery, unchanged-name suppression, and retention after discovery failure.
+- Stable entity IDs with API-provided display names.
+- Publishing a changed entity definition once, without redundant updates.
+- Correct numeric slot recall and disconnected/unavailable behavior.
+
+### Synchronization policy
+
+Names changed in the Tesseract UI are reflected after the next integration reconnect. Periodic rediscovery can be introduced later if the user finds reconnect-based synchronization insufficient. Do not add it without revisiting request frequency and the processor's serialized API constraint.
+
+### Current validation boundary
+
+The earlier simulator confirmation applies to the original generic-name buttons and their slot recall. It does not validate this new dynamic-name update path. The updated tests and CI must pass, followed by simulator validation and physical Remote validation. HDR10 parameter convergence and actual processing behavior remain separate outstanding checks.
