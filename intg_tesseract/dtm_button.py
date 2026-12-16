@@ -69,7 +69,7 @@ def create_dtm_preset_buttons(
     return [
         TesseractDtmPresetButton(
             f"button.{config.identifier}.dtm_preset_{slot}",
-            f"{config.name} Load DTM Preset {slot}",
+            f"DTM Preset {slot}",
             device,
             slot,
         )
