@@ -1,7 +1,7 @@
 """Tests for the seven native OSD and navigation Remote buttons."""
 
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 from ucapi import StatusCodes, button
 from ucapi_framework import ButtonEntity
