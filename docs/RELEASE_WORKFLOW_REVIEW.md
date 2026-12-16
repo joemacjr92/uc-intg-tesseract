@@ -1,8 +1,9 @@
 # Release Workflow Redesign — Review Findings
 
 **Review date:** 2026-12-16  
-**Working branch:** `chore/release-workflow-redesign`  
-**Base branch:** `main`  
+**Status:** Merged into `main` via PR #15 on 2026-12-16  
+**Merge method:** Squash merge  
+**Merge commit:** `d2688351de5452e0f8cf88507d856dce813ed245`  
 **Scope:** Shared CI validation and the unified production release workflow.
 
 ## Executive summary
@@ -11,7 +12,7 @@ The release workflow has been corrected to separate Docker build verification fr
 
 Workflow permissions now default to read-only. GHCR write permission is limited to the staging/promotion job, and GitHub content write permission is limited to the final publishing job. The publishing job is serialized because it advances the mutable `latest` tag.
 
-The redesign has not been executed as a production release. No production tag, GitHub Release, versioned Docker image, or `latest` image has been created or changed by this review. The existing v0.3.0 release and its artifacts remain out of scope.
+The redesign was merged to `main` by PR [#15](https://github.com/joemacjr92/uc-intg-tesseract/pull/15). The release workflow has not been executed as a production release. No production tag, GitHub Release, versioned Docker image, or `latest` image was created or changed during this redesign. The existing v0.3.0 release and its artifacts remain untouched.
 
 ## Existing v0.3.0 provenance — do not modify
 
@@ -78,23 +79,30 @@ GitHub Releases and GHCR cannot be updated atomically. If a step fails after tag
 
 - Shared validation passed on commit `4bf125c27f6703578a140b8e8adee934e35ef4d0` in Actions run [#49871772616](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49871772616).
 - After the release-flow redesign, the full shared validation also passed on commit `62478d2d6a2851358f65e1c26c5617664c3faa1d` in Actions run [#49873815798](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49873815798). That run completed all steps, including actionlint, compilation, unit tests, and Ruff, on the then-current review commit. The final branch-head validation is tracked separately below.
-- The corrected release workflow, staging-image logic, least-privilege permissions, and documentation were subsequently changed. They require a fresh validation run on the final branch head before the branch is ready for PR review.
+- Final pre-merge branch-head validation passed in Actions run [#49874190761](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49874190761) on commit `4b31d63ddf44efa47305f9a708d1f2da6ee3e71e`; actionlint, Python compilation, unit tests, and Ruff all passed.
+- After merge, `main` started a separate Main Branch Validation run [#49876654414](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49876654414) on merge commit `d2688351de5452e0f8cf88507d856dce813ed245`. Its result must be checked before the next release workflow is run.
 - The production release workflow has not been run end-to-end. GHCR staging/promotion and GitHub Release publication remain unverified in a real release, by design; this review did not authorize production publication.
 - Final branch-head validation passed in Actions run [#49874013190](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49874013190) on commit `083bdd676d61546f71880038cea3a448496a98d5`; actionlint, Python compilation, unit tests, and Ruff all passed.
 - Static workflow linting and shared validation do not prove that registry promotion or release recovery works against live GHCR/GitHub state. The first future release should be monitored carefully.
 
 ## Repository boundaries
 
-- Working branch: `chore/release-workflow-redesign`.
-- Base branch: `main`; do not merge automatically.
+- The redesign is merged; `main` is the source of truth at `d2688351de5452e0f8cf88507d856dce813ed245`.
+- PR #15 is closed and merged.
+- The working branch `chore/release-workflow-redesign` is now historical; do not continue development on it.
 - Do not modify the existing v0.3.0 tag, GitHub Release, assets, or Docker tags.
 - Do not create a production tag, publish a GitHub Release, or publish versioned/`latest` Docker tags without explicit approval.
 - The commit-specific staging image is an intermediate GHCR artifact created by a release run; it is not a production release tag.
 
-## Remaining checklist
+## Current state and next steps
 
-- [ ] Run shared validation on the final corrected branch head.
-- [ ] Review the final diff and branch relationship to `main`.
-- [ ] Open a PR against `main` only after final-head validation passes.
-- [ ] Do not merge without explicit approval.
-- [ ] Do not run the release workflow or publish production artifacts as part of this review.
+- [x] Release workflow redesign merged into `main` via PR #15.
+- [x] Final pre-merge validation passed.
+- [ ] Confirm post-merge Main Branch Validation run #49876654414 completes successfully.
+- [ ] Before the next release, perform a focused read-through of the merged workflow and confirm the intended release version/source SHA and current GitHub/GHCR state.
+- [ ] For the first real release using this workflow, explicitly monitor staging build, ARM64 package build, tag creation, Docker digest promotion, and GitHub Release publication. Do not assume a successful validation workflow proves those live publishing steps work.
+- [ ] Only run a production release after the user explicitly approves the version and release operation.
+
+## Handoff
+
+The next work session should begin by checking the post-merge Main Branch Validation run on `d2688351de5452e0f8cf88507d856dce813ed245`. If it passed, review the release workflow on `main` and plan the first release using it. Do not run the release workflow, create tags, or publish to GHCR until the user explicitly authorizes the specific release.
