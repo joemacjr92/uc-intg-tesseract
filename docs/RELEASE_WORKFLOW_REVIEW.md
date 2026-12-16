@@ -61,12 +61,12 @@ The Docker platform checks were tightened during this review to require exactly 
 
 - Earlier branch validation run [#49864739605](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49864739605) passed Python metadata validation, compilation, unit tests, and Ruff. It predated the actionlint addition and is not evidence that the current workflow files passed actionlint.
 - The first actionlint-enabled run [#49867641571](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49867641571) failed because shellcheck reported SC2046 on the command-substitution-based actionlint path.
-- The invocation has since been changed to add the Go binary directory to `GITHUB_PATH` and call `actionlint` directly. A new green run is still required.
+- The invocation was changed to add the Go binary directory to `GITHUB_PATH` and call `actionlint` directly. The corrected workflow passed in [run #49871375389](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49871375389) on commit `965e1b444a958392faff2d38f448b6b451443c78`.
 - The current release workflow has not been run as a release. Its actual GitHub Release publishing and GHCR publishing paths remain unverified in a live release.
 
 ## Remaining review items / operational cautions
 
-1. **Green CI required:** Confirm actionlint, compile, tests, and Ruff all pass on the final branch head.
+1. **Final-head CI:** The full validation workflow is green on the review-doc commit. If any further code or workflow edits are made, require a new green run on that newer head.
 2. **Release execution remains untested:** Do not describe this workflow as end-to-end release-tested until a future, explicitly approved version is run.
 3. **One release at a time:** The concurrency key is version-specific. The latest-image ancestry check protects against ordinary rollback, but it is a preflight check rather than an atomic registry compare-and-swap. Do not run releases for different versions concurrently; otherwise their updates to `latest` could race.
 4. **Recovery is intentionally conservative:** If a release stops after creating a tag, image, or draft, rerun the same version against the same source SHA with `resume_existing=true`. If any existing object points elsewhere or has different contents, stop and investigate rather than overwriting it.
@@ -83,4 +83,4 @@ The Docker platform checks were tightened during this review to require exactly 
 
 ## Next step
 
-Run the branch validation workflow again after the linter fix. If it is green, review the final diff once more and prepare the branch for the user's approval to open a PR. Do not merge to `main`, create a production tag, run a release, or publish artifacts without explicit approval.
+The shared validation workflow is green, including actionlint. Review any subsequent edits and confirm their CI before preparing the branch for the user's approval to open a PR. Do not merge to `main`, create a production tag, run a release, or publish artifacts without explicit approval.
