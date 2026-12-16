@@ -62,15 +62,17 @@ The selected option is read from `params.aspect_force` in `GET /api/status`. Sel
 
 ### DTM preset recall buttons
 
-Recall one of the Tesseract's three saved DTM-only preset slots directly from the Remote:
+The integration exposes three momentary buttons for the Tesseract's DTM-only preset slots. **Each button's displayed name comes directly from the corresponding `name` returned by `GET /api/dtm-presets`**; the integration does not construct the label from the slot number.
 
-- Load DTM Preset 1
-- Load DTM Preset 2
-- Load DTM Preset 3
+The button entity IDs remain stable and slot-based:
 
-During connection setup, the integration discovers the available slot numbers with `GET /api/dtm-presets`. Each button recalls its matching slot with `GET /api/preset?dtm=<slot>` through the shared serialized API client. A button is available only when its slot was discovered and the device is connected.
+- `button.<device_identifier>.dtm_preset_1`
+- `button.<device_identifier>.dtm_preset_2`
+- `button.<device_identifier>.dtm_preset_3`
 
-These are momentary actions, not a Select or an indication of the active slot. The live API has accepted all three recall requests, but parameter convergence and the resulting HDR10 image-processing behavior have not yet been verified.
+The integration discovers slot numbers and names on initial connection and reconnection. If a name changes in the Tesseract UI, the Remote definition is updated at the next connection/reconnection. Periodic rediscovery is a possible future enhancement, but is not enabled now. A temporary discovery failure retains the last valid names; button availability still follows device connectivity and the latest successful slot discovery.
+
+Pressing a button recalls its numeric slot with `GET /api/preset?dtm=<slot>` through the shared serialized API client. These are momentary actions, not a Select or an indication of the active slot. API acceptance has been confirmed; parameter convergence and the resulting HDR10 image-processing behavior remain unverified.
 
 ### Playback sensors
 
