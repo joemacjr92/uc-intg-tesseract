@@ -141,14 +141,31 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Refuse an existing versioned image tag
+      - name: Check for an existing versioned image (safe resume only)
+        id: existing
         env:
           IMAGE: ghcr.io/${{ github.repository }}
           TAG: ${{ needs.resolve.outputs.tag }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
+          RESUME: ${{ github.event_name == 'push' || inputs.resume_existing }}
+        shell: bash
         run: |
-          if docker buildx imagetools inspect "$IMAGE:$TAG" >/dev/null 2>&1; then echo "Refusing to overwrite existing image $IMAGE:$TAG"; exit 1; fi
+          set -euo pipefail
+          if docker buildx imagetools inspect "$IMAGE:$TAG" >/dev/null 2>&1; then
+            [[ "$RESUME" == "true" ]] || { echo "Image $IMAGE:$TAG exists; enable resume_existing only to resume a partial release"; exit 1; }
+            docker buildx imagetools inspect "$IMAGE:$TAG" --raw > manifest.json
+            jq -e --arg sha "$EXPECTED_SHA" --arg version "$VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64"))] | length == 2)' manifest.json
+            DIGEST="$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '/Digest:/ {print $2; exit}')"
+            echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+            docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+          else
+            echo 'exists=false' >> "$GITHUB_OUTPUT"
+          fi
       - name: Build and push both architectures
         id: image
+        if: steps.existing.outputs.exists != 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -167,20 +184,23 @@ jobs:
             index:org.opencontainers.image.revision=${{ needs.resolve.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Verify manifest platforms, revision, and digest
+      - name: Verify versioned and latest image metadata
         env:
           IMAGE: ghcr.io/${{ github.repository }}
           TAG: ${{ needs.resolve.outputs.tag }}
           EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
-          EXPECTED_DIGEST: ${{ steps.image.outputs.digest }}
+          EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
+          EXPECTED_DIGEST: ${{ steps.image.outputs.digest || steps.existing.outputs.digest }}
         shell: bash
         run: |
           set -euo pipefail
           docker buildx imagetools inspect "$IMAGE:$TAG" --raw > manifest.json
           jq -e '[.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64"))] | length == 2' manifest.json
-          jq -e --arg sha "$EXPECTED_SHA" '.annotations["org.opencontainers.image.revision"] == $sha' manifest.json
+          jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version' manifest.json
           ACTUAL_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '/Digest:/ {print $2; exit}')"
           test "$ACTUAL_DIGEST" = "$EXPECTED_DIGEST"
+          LATEST_DIGEST="$(docker buildx imagetools inspect "$IMAGE:latest" | awk '/Digest:/ {print $2; exit}')"
+          test "$LATEST_DIGEST" = "$EXPECTED_DIGEST"
 
   publish-release:
     name: Tag source, create draft, verify, and publish GitHub Release
