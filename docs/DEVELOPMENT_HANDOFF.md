@@ -227,7 +227,7 @@ The 2026-12-15 review is recorded in [`docs/REMOTE_FEATURE_REVIEW.md`](REMOTE_FE
 
 Key conclusions:
 
-- The current integration has 41 entities: 22 sensors, 18 Number controls, and one Aspect Ratio Select.
+- The current integration has 44 entities: 22 sensors, 18 Number controls, one Aspect Ratio Select, and three DTM preset recall Buttons.
 - Keep the existing polling architecture and Aspect Ratio Select.
 - Do not add more fine-grained Number entities; the current set is already extensive for a Remote.
 - DTM preset recall is the strongest next Remote-oriented feature candidate.
@@ -235,7 +235,7 @@ Key conclusions:
 - Do not create a DTM Select or active-slot sensor unless the API provides authoritative active-slot state.
 - Do not expose save/delete operations, full preset/profile administration, or unrelated advanced API features as part of this task.
 
-**Physical validation is a prerequisite, not yet complete.** The documented `GET /api/dtm-presets` and `GET /api/preset?dtm=1|2|3` routes must be tested against the actual Tesseract. Inspect application-level responses and verify that `/api/status` reflects the loaded DTM settings; HTTP 200 alone is insufficient. Do not use save/delete routes.
+**Historical note:** this was the prerequisite before the physical API acceptance checks recorded in Section 9. API acceptance is now complete; DTM parameter convergence and actual HDR10 image-processing behavior remain unverified. Do not use save/delete routes.
 
 For implementation, runtime changes belong on `feature-validation`; tests and documentation belong on `tests-and-docs`, with runtime files mirrored byte-for-byte. Preserve the branch protections and approval requirements in Section 1.
 
