@@ -380,3 +380,34 @@ The earlier simulator confirmation applies to the original generic-name buttons 
 - The first `tests-and-docs` run after mirroring the runtime failed one test: the button recall test fixture had not populated discovered slot names, so the new availability guard correctly rejected the command.
 - Fixed the fixture to supply all three discovered slot/name pairs in commit `52e925e613ac33ab72cab5c37d6efaa1325a0b2e`.
 - The corrected test commit passed `tests-and-docs` CI run **198**: compile succeeded, all **88 unit tests passed**, and Ruff reported `All checks passed!`.
+
+
+## 12. DTM feature closure and next API review (2026-12-15)
+
+### Accepted DTM outcome
+
+The user confirmed:
+- The three button display names are sourced from the API response to `GET /api/dtm-presets`.
+- Pressing each button changes/recalls the corresponding preset on the Tesseract device.
+- A changed preset name is not reflected until the integration is reloaded. This is acceptable and is the agreed synchronization behavior for now.
+- No physical Unfolded Circle Remote validation will be performed.
+- No HDR10 playback validation will be performed. Any failure of Tesseract to apply the recalled DTM configuration during HDR10 processing is considered a Tesseract issue, not an integration acceptance requirement.
+
+**DTM is complete and accepted.** Do not add periodic discovery, polling, a Select, active-slot state, save/delete operations, or additional validation unless explicitly requested.
+
+### Corrected evidence classification
+
+The API calls were previously verified on the physical Tesseract at `10.0.0.16:8090`; the user has now also confirmed the integration's API-derived names and button-triggered preset change. Do not overstate this as HDR10 processing validation. The accepted feature criteria are satisfied without it.
+
+The CI evidence remains:
+- `feature-validation` run 187 passed at `bcd5cf187f12d84f26d543137891abc3c975e362`.
+- `tests-and-docs` run 198 passed at `52e925e613ac33ab72cab5c37d6efaa1325a0b2e`: compile, 88 unit tests, Ruff.
+- Runtime files were previously verified byte-for-byte identical between `feature-validation` and `tests-and-docs`.
+
+### Next API feature review
+
+See `docs/REMOTE_FEATURE_REVIEW.md` Section 10 for the candidate inventory and rationale. The leading candidate for investigation is PJLink picture blank/unblank (`POST /api/pjlink?do=blank|unblank`), subject to confirming a real use case and avoiding duplication with existing Sony projector controls/activities.
+
+Other capabilities remain deferred: PJLink power/mute, full presets, profile mappings, scenes/app launching, CEC commands, Cube sleep, and IR management. Lens memory is excluded for the current Sony VPL-XW5000ES setup. Calibration/LUT/waveform/histogram features remain outside routine Remote scope.
+
+No implementation of any new candidate is authorized by this review. Runtime work still belongs on `feature-validation`; tests/docs on `tests-and-docs`; no changes to `main`, promotion, merge, tag, or release without explicit approval.
