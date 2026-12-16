@@ -239,3 +239,43 @@ Key conclusions:
 
 For implementation, runtime changes belong on `feature-validation`; tests and documentation belong on `tests-and-docs`, with runtime files mirrored byte-for-byte. Preserve the branch protections and approval requirements in Section 1.
 
+
+
+## 9. DTM preset recall — latest validation and implementation handoff (2026-12-15)
+
+Read `docs/REMOTE_FEATURE_REVIEW.md` for the full feature review and test transcript. This section records the current state so the next session can proceed without repeating the hardware discovery checks.
+
+### Physical API validation completed
+
+The active Tesseract address used was `10.0.0.16:8090`. Older references to `10.0.0.21` in earlier notes are historical and are not the current address for this test.
+
+- TCP port 8090 reachable from the PC (`10.0.0.20`).
+- `GET /api/status?lite=1` succeeded; no HDR10 video was active at the time, and status reported `dtm.active=false` / `reason=no HDR10 video yet`.
+- `GET /api/dtm-presets` returned HTTP 200 and three slots: `[{"slot":1,"name":"DTM 1"},{"slot":2,"name":"DTM 2"},{"slot":3,"name":"DTM 3"}]`.
+- Each recall request returned `ok=true` while idle: `GET /api/preset?dtm=1`, `?dtm=2`, and `?dtm=3`.
+
+**Evidence boundary:** API reachability, slot discovery, and application-level acceptance of all three recall commands are confirmed. Active DTM parameter convergence and actual HDR10 image-processing effect are not confirmed; no HDR10 content was playing and no before/after parameter comparison was captured. Save/delete operations were not called.
+
+### Agreed implementation scope
+
+Implement exactly three momentary Button entities:
+
+- Load DTM Preset 1
+- Load DTM Preset 2
+- Load DTM Preset 3
+
+Use the existing serialized `TesseractApiClient`. Discover slots through `GET /api/dtm-presets` and recall through `GET /api/preset?dtm=<slot>`. Add a parser and device-level methods as appropriate, then register the buttons in the driver.
+
+Explicit exclusions: no DTM Select, no active-slot sensor/state, no save/delete operations, no full preset or profile administration, no parameter comparison UI, no empty-slot population, and no new polling loop or HTTP client.
+
+### Next-session implementation checklist
+
+1. Re-read this handoff, `docs/REMOTE_FEATURE_REVIEW.md`, `API.md`, and relevant API discovery notes.
+2. Re-check GitHub branch heads and inspect the latest runtime source/tests; do not rely on stale branch snapshots.
+3. Implement runtime only on `feature-validation`.
+4. Add focused mocked tests for discovery response parsing, all three exact recall requests, application-level failure, malformed responses, transport errors, and disconnected behavior.
+5. Run compile, full unit tests, Ruff, and simulator checks.
+6. Mirror runtime files byte-for-byte to `tests-and-docs`; put tests/docs/handoff updates there.
+7. Complete physical Remote validation. When HDR10 playback is available, separately verify parameter convergence and real processing effect.
+
+Do not modify `main`, merge branches, tag, release, force-push, or perform unrelated refactoring without explicit approval. GitHub is the source of truth; do not require local checkout work unless needed and agreed.
