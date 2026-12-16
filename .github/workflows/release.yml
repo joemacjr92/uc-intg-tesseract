@@ -92,7 +92,7 @@ jobs:
             [[ "$IS_DRAFT" == "true" ]] || { echo "Release $TAG is already published; refusing to modify it"; exit 1; }
             RELEASE_EXISTS=true
           fi
-          printf 'version=%s\\ntag=%s\\nsha=%s\\ndriver_id=%s\\ntag_exists=%s\\nrelease_exists=%s\\n' "$VERSION" "$TAG" "$SHA" "$DRIVER_ID" "$TAG_EXISTS" "$RELEASE_EXISTS" >> "$GITHUB_OUTPUT"
+          printf 'version=%s\ntag=%s\nsha=%s\ndriver_id=%s\ntag_exists=%s\nrelease_exists=%s\n' "$VERSION" "$TAG" "$SHA" "$DRIVER_ID" "$TAG_EXISTS" "$RELEASE_EXISTS" >> "$GITHUB_OUTPUT"
           echo "Release $TAG from $SHA"
   validate:
     name: Run shared validation
