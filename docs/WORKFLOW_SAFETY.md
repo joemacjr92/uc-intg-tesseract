@@ -1,53 +1,42 @@
 # Release workflow safety
 
-This document describes the safe release workflow boundaries for Tesseract VP.
+This document records the current release-process boundaries. The latest detailed audit is [Post-Merge Release Workflow Review](POST_MERGE_RELEASE_WORKFLOW_REVIEW.md).
 
-## 1. Main branch validation
+## Current workflow architecture
 
-`.github/workflows/build.yml` is validation-only. It runs on pushes to `main` and performs:
+The merged release workflow on `main` is `.github/workflows/release.yml`. The reusable validation workflow is `.github/workflows/validate.yml`.
 
-- Python compilation.
-- Unit tests.
-- Ruff linting.
+The release workflow supports a manual, versioned invocation and a version-tag trigger. It validates the selected source/version, requires the source commit to be on `main`, runs the reusable validation workflow, builds the ARM64 Remote package, stages a multi-platform Docker image under a commit-specific tag, verifies the staged image, then promotes the verified digest to version and `latest` tags. It includes guards for existing tags/releases, resumable partial state, and rollback protection for `latest`.
 
-It has read-only repository permissions. It has no manual dispatch trigger and does not build release artifacts, publish Docker images, create tags, or create GitHub releases.
+The validation workflow is read-only and checks package metadata, actionlint, Python compilation, unit tests, and Ruff.
 
-## 2. ARM64 candidate artifact
+## Verified post-merge state — 2026-12-16
 
-`.github/workflows/candidate.yml` is the only candidate-build workflow.
+- PR #15, “Redesign release workflow with staged Docker promotion,” is merged.
+- Main: `a6cd58a2b50ce743f018dd17a3751f143f444d9a`.
+- Merge commit: `d2688351de5452e0e8cf88507d856dce813ed245`.
+- Main validation run [#49876926044](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49876926044) passed on the exact main SHA.
+- Published tags/releases: v0.1.0, v0.1.1, v0.2.0, and v0.3.0.
+- v0.3.0 tag target: `a4690ebcfcc7356dbc7c5072305d03b24204d2dc`; its published release includes the ARM64 archive and SHA-256 checksum.
+- No release workflow was dispatched and no tag, release, or image was modified during the audit.
 
-- It is manually dispatched from `tests-and-docs`.
-- The operator supplies an explicit `source_ref`; use a full commit SHA for release candidates.
-- It resolves and records the checked-out source SHA.
-- It verifies `driver.json` and `pyproject.toml` versions match.
-- It runs compilation, unit tests, and Ruff.
-- It builds the ARM64 install bundle and SHA-256 checksum.
-- It uploads both as private, seven-day GitHub Actions artifacts.
-- It uses read-only repository permissions.
+The repository-specific GHCR tag/digest inventory was not independently accessible during the audit. Do not claim it has been verified. Before a future release, inspect GHCR with authenticated read-only registry access and record existing staging, version, and `latest` digests/annotations.
 
-A candidate build must not publish Docker images, create or move tags, or create GitHub releases. A successful candidate run is not authorization to publish.
+## Before any future release
 
-## 3. Publication boundaries
+1. Read [Post-Merge Release Workflow Review](POST_MERGE_RELEASE_WORKFLOW_REVIEW.md).
+2. Recheck remote refs, tags, releases, workflow runs, and GHCR state. GitHub is authoritative.
+3. Select and record the exact version and source SHA; verify the source is on `main` and metadata matches.
+4. Confirm validation passed for that exact SHA. Do not rerun successful checks unnecessarily.
+5. Inspect existing GHCR tags/digests and any partial release state before resuming or publishing.
+6. Present the exact planned operation and expected external changes.
+7. Wait for explicit user approval before dispatching a release, creating/moving tags, publishing a release, pushing/promoting Docker images, or moving `latest`.
+8. Verify the published tag target, release assets/checksum, and image digests/platforms after the approved run.
 
-Docker publication and GitHub release creation are separate operations, not part of candidate construction or main-branch validation.
+## Hard change-control rules
 
-For each publication operation:
-
-1. Use the exact reviewed source commit and candidate artifact.
-2. Require explicit operator approval immediately before the operation.
-3. Keep Docker publication separate from GitHub release/tag creation.
-4. Do not update the mutable `latest` Docker tag unless that is explicitly approved.
-5. Verify the resulting image tags, release tag target, release assets, and checksums.
-
-Dedicated manually dispatched publication workflows are intentionally not introduced as part of candidate preparation. They should be added only when the candidate artifact has been inspected and the exact publication scope is approved.
-
-## 4. Current v0.3.0 preparation status — 2026-12-16
-
-- Main release-ready runtime commit: `6adaf980a01de49593ae71747123eaddfd863a8c`.
-- Target version: `0.3.0`.
-- Latest published release remains `v0.2.0`.
-- Candidate workflow exists on `tests-and-docs`; it has not yet been dispatched against the main commit.
-- PR #9 proposes replacing the unsafe main workflow with validation-only CI: https://github.com/joemacjr92/uc-intg-tesseract/pull/9
-- No v0.3.0 artifact, tag, GitHub release, or Docker image has been created or published.
-
-Next release step after the workflow safety change is approved and merged: dispatch `candidate.yml` from `tests-and-docs` with `source_ref=6adaf980a01de49593ae71747123eaddfd863a8c`, then inspect the downloaded archive and checksum before considering any publication.
+- No main modification, merge, tag operation, release publication, Docker push/promotion, or release dispatch without explicit approval.
+- Do not modify or replace the existing v0.3.0 tag/release. Its historical provenance discrepancy is documented; preserve it.
+- Do not redesign the merged release workflow without a demonstrated defect.
+- Do not create redundant candidate branches or run redundant builds. Use exact-SHA validation evidence when it satisfies the release gate.
+- A successful static review or CI run is not proof of end-to-end GHCR/release publication.
