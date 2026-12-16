@@ -1,6 +1,6 @@
 # Native OSD and navigation controls
 
-**Status:** Design approved; user-directed OSD state assumption accepted for implementation.  
+**Status:** Runtime implementation committed to `feature-validation` and mirrored to `tests-and-docs`; unit/CI and simulator validation pending. Physical Tesseract validation remains separate.  
 **Target runtime branch:** `feature-validation`  
 **Authoritative documentation branch:** `tests-and-docs`  
 **Scope:** Tesseract VP native Remote Button entities only.
@@ -71,7 +71,8 @@ Follow the existing integration structure and Button implementation pattern:
 
 - Add device-level methods in `TesseractDevice`; entities must not make their own HTTP requests.
 - Use the existing shared `TesseractApiClient` for every request.
-- Add a focused button module (or equivalent small module) for OSD and navigation actions.
+- Add `intg_tesseract/native_button.py` with `TesseractNativeButton` and the seven fixed definitions.
+- Register the factory through `driver.py`; entity IDs are `button.<device-id>.osd` and `button.<device-id>.nav_<direction>`.
 - Register the seven entities in `driver.py` using the existing entity factory pattern.
 - Use stable, device-scoped entity IDs.
 - Follow the existing momentary Button command handling, connection checks, availability behavior, and error reporting.
@@ -83,7 +84,7 @@ The OSD operation belongs on the device because it coordinates state observation
 ## 6. Error handling
 
 - Reject commands while the device is disconnected.
-- Validate response shape and any documented success indicator; do not treat an arbitrary HTTP response as proof of success.
+- Both write operations require a mapping response with `ok is True`; missing, false, or malformed success responses are treated as failures. HTTP/transport failures are also reported as failed commands.
 - Log failures with the device name and action, without flooding logs during normal use.
 - For OSD, do not send a command when visibility cannot be determined confidently.
 - For navigation, report a failed command if the API request fails or explicitly rejects it.
@@ -91,6 +92,8 @@ The OSD operation belongs on the device because it coordinates state observation
 ## 7. Test and validation plan
 
 ### Unit tests
+
+Implemented in `tests/test_native_button.py` and `tests/test_native_controls_device.py`; execute the branch CI before claiming they pass.
 
 - Entity factory creates exactly seven expected Button entities with stable IDs and names.
 - Each navigation Button maps to the correct fixed key code.
@@ -104,12 +107,16 @@ The OSD operation belongs on the device because it coordinates state observation
 
 ### Simulator validation
 
+**Not yet performed.**
+
 - All seven entities appear as Buttons.
 - OSD press invokes the intended toggle path.
 - Each navigation Button sends its fixed action.
 - Disconnected/unavailable behavior is consistent with existing entities.
 
 ### Physical Tesseract validation
+
+**Not yet performed.**
 
 - Confirm OSD hidden -> button press -> visible.
 - Confirm OSD visible -> button press -> hidden.
