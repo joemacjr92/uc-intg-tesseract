@@ -491,8 +491,9 @@ Documentation updated:
 
 ### Validation status at handoff
 
-- Unit tests: added, execution not yet confirmed.
-- Compile/Ruff/CI: not yet confirmed.
+- Unit tests: **104 passed** in GitHub Actions run #232.
+- Compile check: passed in run #232.
+- Ruff: passed in run #232. The preceding run #231 caught one unused import, corrected in commit `a9e8ff1c1a3b6e4784a6056097e36c61f5f3b03f`.
 - Simulator: not yet validated.
 - Physical Remote: not validated.
 - Physical Tesseract: not validated.
