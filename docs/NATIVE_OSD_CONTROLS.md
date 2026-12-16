@@ -1,6 +1,6 @@
 # Native OSD and navigation controls
 
-**Status:** Runtime implementation committed to `feature-validation` and mirrored to `tests-and-docs`; GitHub Actions run #232 passed compile, all 104 unit tests, and Ruff. Simulator validation pending. Physical Tesseract validation remains separate.  
+**Status:** Runtime implementation is committed to feature-validation and mirrored to tests-and-docs; GitHub Actions run #232 passed compile, all 104 unit tests, and Ruff. User-local validation completed 2026-12-16: OSD toggle works; navigation buttons work but currently control the Cube foreground UI rather than the Tesseract OSD.
 **Target runtime branch:** `feature-validation`  
 **Authoritative documentation branch:** `tests-and-docs`  
 **Scope:** Tesseract VP native Remote Button entities only.
@@ -107,7 +107,7 @@ Implemented in `tests/test_native_button.py` and `tests/test_native_controls_dev
 
 ### Simulator validation
 
-**Not yet performed as a live simulator session.** A code-level compatibility review of `joemacjr92/uc-simulator` `feature-validation` (HEAD `36f6fa83b9754796fdee6822407e9db332dfc696`) confirms its generic `ButtonEntity` accepts `entity_type=button`, supports AVAILABLE/UNAVAILABLE states, and builds the UC `push` command. This does not prove the seven entities were displayed or pressed in a running simulator.
+**Not performed as a separate live simulator session.** A code-level compatibility review of `joemacjr92/uc-simulator` `feature-validation` (HEAD `36f6fa83b9754796fdee6822407e9db332dfc696`) confirms its generic `ButtonEntity` accepts `entity_type=button`, supports AVAILABLE/UNAVAILABLE states, and builds the UC `push` command. This does not prove the seven entities were displayed or pressed in a running simulator.
 
 - All seven entities appear as Buttons.
 - OSD press invokes the intended toggle path.
@@ -116,9 +116,11 @@ Implemented in `tests/test_native_button.py` and `tests/test_native_controls_dev
 
 ### Physical Tesseract validation
 
-**Not yet performed.**
+**User-local validation completed 2026-12-16.** The user reports that the OSD toggle works correctly. Navigation buttons are functional but appear to control the Cube rather than the OSD. This matches the API contract: /api/key sends Android key events to the foreground app and does not guarantee OSD-specific routing. The user considers this acceptable for now; do not block release preparation on changing navigation routing.
 
-- Confirm OSD hidden -> button press -> visible.
+The osd == 0 means off assumption remains the approved integration contract. The successful local test confirms practical OSD toggle behavior in the user's setup, but does not establish a universal firmware guarantee across versions.
+
+- Confirm repeated presses alternate correctly after automatic OSD dismissal (only if the user later wants additional edge-case testing).
 - Confirm OSD visible -> button press -> hidden.
 - Confirm repeated presses alternate correctly.
 - Confirm behavior after automatic OSD dismissal.
@@ -134,3 +136,16 @@ Keep validation claims separate: unit/CI, simulator, and physical Tesseract resu
 - Any runtime files mirrored between these branches must remain byte-identical.
 - Do not modify `main`, create a release, tag, merge, or force-push as part of this work without explicit user approval.
 - The user-approved `osd == 0` means off contract is sufficient to proceed with implementation; no additional live-discovery gate is required.
+
+
+## 9. Local validation update (2026-12-16)
+
+The user has tested the native controls locally:
+
+- OSD: works correctly. The OSD Button toggles the Tesseract OSD as intended.
+- Navigation: Up, Down, Left, Right, Select, and Back all send working key actions, but the observed target is the Cube/foreground Android UI rather than the Tesseract OSD.
+- Disposition: this is not a blocker. The user explicitly considers the navigation limitation acceptable for now. Do not expand scope or attempt to change routing as part of release preparation.
+
+The behavior is consistent with the API semantics: /api/key forwards Android key events to the foreground app. It is not an OSD-exclusive navigation interface. Keep the existing six fixed buttons and mappings unchanged.
+
+This is user-reported local validation. Do not relabel it as a simulator test or claim every firmware/app state will route keys identically.
