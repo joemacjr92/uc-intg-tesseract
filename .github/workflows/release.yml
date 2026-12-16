@@ -70,8 +70,14 @@ jobs:
           test "$VERSION" = "$DRIVER_VERSION"
           test "$VERSION" = "$PROJECT_VERSION"
           test "$DRIVER_VERSION" = "$PROJECT_VERSION"
-          if gh release view "$TAG" >/dev/null 2>&1; then echo "Release $TAG already exists; refusing to overwrite"; exit 1; fi
-          printf 'version=%s\ntag=%s\nsha=%s\ndriver_id=%s\n' "$VERSION" "$TAG" "$SHA" "$DRIVER_ID" >> "$GITHUB_OUTPUT"
+          RELEASE_EXISTS=false
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            [[ "$EVENT_NAME" == "push" || "$RESUME_INPUT" == "true" ]] || { echo "Release $TAG exists; enable resume_existing only for a draft"; exit 1; }
+            IS_DRAFT="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+            [[ "$IS_DRAFT" == "true" ]] || { echo "Release $TAG is already published; refusing to modify it"; exit 1; }
+            RELEASE_EXISTS=true
+          fi
+          printf 'version=%s\\ntag=%s\\nsha=%s\\ndriver_id=%s\\ntag_exists=%s\\nrelease_exists=%s\\n' "$VERSION" "$TAG" "$SHA" "$DRIVER_ID" "$TAG_EXISTS" "$RELEASE_EXISTS" >> "$GITHUB_OUTPUT"
           echo "Release $TAG from $SHA"
   validate:
     name: Run shared validation
