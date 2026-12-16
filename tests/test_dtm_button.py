@@ -49,9 +49,9 @@ class DtmPresetButtonTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             [entity.name["en"] for entity in entities],
             [
-                "Test Tesseract Load DTM Preset 1",
-                "Test Tesseract Load DTM Preset 2",
-                "Test Tesseract Load DTM Preset 3",
+                "DTM Preset 1",
+                "DTM Preset 2",
+                "DTM Preset 3",
             ],
         )
 
