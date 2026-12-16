@@ -123,7 +123,7 @@ The current Number specs define user-facing ranges, steps, decimal precision, AP
 
 ## 4. Documentation map
 
-- [`API.md`](../API.md) — endpoint and request reference.
+- [`API.md`](../API.md) — canonical upstream endpoint and request reference, updated 2026-12-15.
 - [`docs/API_DISCOVERY.md`](API_DISCOVERY.md) — captured observations and response examples.
 - [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) — current component boundaries and runtime behavior.
 - [`README.md`](../README.md) — user-facing features, setup, and troubleshooting.
@@ -187,13 +187,11 @@ The earlier documentation branch `docs/preset-profile-api-next-steps` contained 
 - Aspect Ratio Select for the forced `aspect_force` override.
 - Unit-test and lint configuration, CI validation, simulator validation, and v0.1.1 release.
 
-**Preset/Profile API discovery still outstanding**
-- Obtain authoritative API documentation or firmware confirmation for Preset loading and Profile mapping.
-- Confirm whether each write must use a form body rather than query parameters.
-- Capture success and failure response bodies for both operations.
-- Verify the resulting active Preset and Profile mapping state after each operation.
-- Confirm how saved presets are enumerated and identified, and how active selection is reported.
-- Establish whether loading a Preset and assigning a Profile mapping are distinct user-facing actions.
+**Preset / DTM / Profile validation still outstanding**
+- The canonical `API.md` now includes the newer upstream API reference, including full presets, three DTM preset slots, direct preset loading, and profile mappings.
+- Treat these as documented request contracts, not proof of live firmware behavior.
+- Capture success and failure responses for full-preset loading, DTM slot loading, and profile mapping writes.
+- Verify active settings and state convergence after each operation; keep full presets, DTM presets, and profile mappings distinct.
 - Only after physical-device validation, design Remote-facing controls, state synchronization, and regression tests.
 
 **Other discovery / validation work**
