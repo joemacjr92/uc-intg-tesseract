@@ -35,4 +35,8 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Run Ruff
-        run: ruff check .
+        run: >-
+          ruff check . --select E,F,I,UP,B
+          --line-length 120
+          --target-version py311
+          --per-file-ignores intg_tesseract/driver.py:I001
