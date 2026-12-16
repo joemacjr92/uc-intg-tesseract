@@ -84,7 +84,7 @@ class NativeButtonTests(unittest.IsolatedAsyncioTestCase):
     async def test_navigation_push_dispatches_only_its_fixed_action(self):
         entities = create_native_buttons(self.config, self.device)
 
-        for entity, action in zip(entities[1:], ("up", "down", "left", "right", "select", "back")):
+        for entity, action in zip(entities[1:], ("up", "down", "left", "right", "select", "back"), strict=True):
             with self.subTest(action=action):
                 result = await entity._handle_command(entity, button.Commands.PUSH, None)
                 self.assertEqual(result, StatusCodes.OK)
