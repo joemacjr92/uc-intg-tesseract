@@ -26,7 +26,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: release-${{ github.event.inputs.version || github.ref_name }}
+  group: release-${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -156,7 +156,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Check for an existing versioned image (safe resume only)
+      - name: Check existing versioned image and protect latest from rollback
         id: existing
         env:
           IMAGE: ghcr.io/${{ github.repository }}
@@ -167,6 +167,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          check_latest_ancestry() {
+            if docker buildx imagetools inspect "$IMAGE:latest" >/dev/null 2>&1; then
+              docker buildx imagetools inspect "$IMAGE:latest" --raw > latest.json
+              LATEST_SHA="$(jq -r '.annotations["org.opencontainers.image.revision"] // empty' latest.json)"
+              [[ -n "$LATEST_SHA" ]] || { echo 'Cannot safely update latest: current image has no revision annotation'; exit 1; }
+              git fetch origin main --no-tags
+              git cat-file -e "$LATEST_SHA^{commit}" 2>/dev/null || { echo "Cannot verify current latest revision $LATEST_SHA"; exit 1; }
+              git merge-base --is-ancestor "$LATEST_SHA" "$EXPECTED_SHA" || { echo "Refusing to move latest backwards: current latest revision $LATEST_SHA is not an ancestor of $EXPECTED_SHA"; exit 1; }
+            fi
+          }
+          check_latest_ancestry
           if docker buildx imagetools inspect "$IMAGE:$TAG" >/dev/null 2>&1; then
             [[ "$RESUME" == "true" ]] || { echo "Image $IMAGE:$TAG exists; enable resume_existing only to resume a partial release"; exit 1; }
             docker buildx imagetools inspect "$IMAGE:$TAG" --raw > manifest.json
@@ -174,7 +185,10 @@ jobs:
             DIGEST="$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '/Digest:/ {print $2; exit}')"
             echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
             echo 'exists=true' >> "$GITHUB_OUTPUT"
-            docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+            LATEST_DIGEST="$(docker buildx imagetools inspect "$IMAGE:latest" 2>/dev/null | awk '/Digest:/ {print $2; exit}' || true)"
+            if [[ "$LATEST_DIGEST" != "$DIGEST" ]]; then
+              docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+            fi
           else
             echo 'exists=false' >> "$GITHUB_OUTPUT"
           fi
