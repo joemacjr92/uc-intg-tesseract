@@ -379,4 +379,4 @@ The earlier simulator confirmation applies to the original generic-name buttons 
 - The feature-validation push workflow completed successfully on the runtime update commit `bcd5cf187f12d84f26d543137891abc3c975e362` (run 187).
 - The first `tests-and-docs` run after mirroring the runtime failed one test: the button recall test fixture had not populated discovered slot names, so the new availability guard correctly rejected the command.
 - Fixed the fixture to supply all three discovered slot/name pairs in commit `52e925e613ac33ab72cab5c37d6efaa1325a0b2e`.
-- The rerun for that corrective test commit must be confirmed before claiming the full tests-and-docs CI pass.
+- The corrected test commit passed `tests-and-docs` CI run **198**: compile succeeded, all **88 unit tests passed**, and Ruff reported `All checks passed!`.
