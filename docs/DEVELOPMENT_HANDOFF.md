@@ -411,3 +411,18 @@ See `docs/REMOTE_FEATURE_REVIEW.md` Section 10 for the candidate inventory and r
 Other capabilities remain deferred: PJLink power/mute, full presets, profile mappings, scenes/app launching, CEC commands, Cube sleep, and IR management. Lens memory is excluded for the current Sony VPL-XW5000ES setup. Calibration/LUT/waveform/histogram features remain outside routine Remote scope.
 
 No implementation of any new candidate is authorized by this review. Runtime work still belongs on `feature-validation`; tests/docs on `tests-and-docs`; no changes to `main`, promotion, merge, tag, or release without explicit approval.
+
+
+## 13. Native OSD and navigation controls (2026-12-16)
+
+The user selected a focused set of native Remote Button controls:
+
+- One **OSD** Button that toggles visibility (not a Switch and not separate Show/Hide buttons).
+- Six navigation Buttons: **Up, Down, Left, Right, Select, Back**.
+- No OSD state sensor and no arbitrary Android key-code control.
+
+The design and test plan are documented in [Native OSD and navigation controls](NATIVE_OSD_CONTROLS.md). The Remote feature inventory was updated to reflect this selection.
+
+**Implementation is not yet authorized to proceed past the discovery gate.** The API reference documents explicit show/hide commands and top-level `osd` / `osd_wanted` status fields, but does not define their semantics sufficiently to guarantee a correct toggle. First perform and record live status captures with the OSD hidden and visible, including validation of `GET /api/status?tv=1`. Only implement a toggle if the observation reliably represents actual visibility; otherwise return to the user with the limitation rather than guessing.
+
+The six navigation key codes are fixed by the Android API mapping in the design document. Runtime implementation, once the OSD visibility gate is resolved, belongs on `feature-validation`; documentation and authoritative tests belong on `tests-and-docs`. Do not modify `main` or perform release/promotion actions without explicit approval.
