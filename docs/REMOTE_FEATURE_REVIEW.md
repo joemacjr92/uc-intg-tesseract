@@ -203,3 +203,61 @@ Do not change `main`, merge branches, create tags, publish releases, or force-pu
 **Not part of that task:** adding more Number controls, pruning existing Number controls, implementing full presets or profile administration, adding a DTM active-slot sensor, or exploring unrelated API features.
 
 **Current validation status:** DTM preset slot discovery and recall are documented in the upstream API reference but have not yet been confirmed by successful live responses and verified state convergence on the physical Tesseract.
+
+
+---
+
+## 2026-12-15 live DTM API validation update
+
+This section supersedes the earlier statement in this review that physical DTM discovery and recall validation had not yet been attempted. The physical API acceptance checks below are now complete. The separate question of whether the loaded settings take effect in active HDR10 processing remains unverified.
+
+**Physical Tesseract used:** `10.0.0.16:8090` (the active address for this validation; older references in this document to `10.0.0.21` are historical and should not be reused).
+
+**PC used for the PowerShell tests:** `10.0.0.20`.
+
+### Results
+
+1. TCP connectivity: `Test-NetConnection 10.0.0.16 -Port 8090` returned `TcpTestSucceeded : True`.
+2. `GET /api/status?lite=1`: succeeded. At the time of the check, the response reported DTM inactive and `reason=no HDR10 video yet`.
+3. `GET /api/dtm-presets`: HTTP 200, response:
+
+   ```json
+   {"slots":[{"slot":1,"name":"DTM 1"},{"slot":2,"name":"DTM 2"},{"slot":3,"name":"DTM 3"}]}
+   ```
+
+4. Recall requests were issued individually while no video was playing:
+   - `GET /api/preset?dtm=1` returned `ok: true`.
+   - `GET /api/preset?dtm=2` returned `ok: true`.
+   - `GET /api/preset?dtm=3` returned `ok: true`.
+
+### What this proves — and what it does not
+
+- **Confirmed:** the physical processor is reachable; slot discovery returns three named slots; each of the three direct recall requests receives an application-level success response (`ok=true`).
+- **Not confirmed:** the DTM parameters changed to the expected saved values, remained converged on subsequent status reads, or altered active HDR10 image processing. No HDR10 playback was active during these checks, and no before/after parameter comparison was captured.
+- No DTM save or delete operation was called. No slot was populated or modified as part of this validation.
+
+The API acceptance checks are sufficient to proceed with the agreed integration implementation. Treat active HDR10 processing/state-convergence validation as a separate later physical test, not as evidence already obtained.
+
+### Current implementation decision
+
+The feature remains unimplemented in the integration. The approved scope is three momentary Remote Button entities for DTM slot recall, using the existing serialized API client:
+
+- Load DTM Preset 1
+- Load DTM Preset 2
+- Load DTM Preset 3
+
+Use `GET /api/dtm-presets` to discover and validate the three slot entries. Use `GET /api/preset?dtm=<slot>` for recall. Keep the API request method/path explicit in unit tests.
+
+Do not add a DTM Select or DTM active-slot sensor; no authoritative active-slot state has been established. Do not add save/delete controls, full-preset/profile administration, parameter comparisons, or empty-slot population. Do not add a new polling loop or separate HTTP client.
+
+### Implementation sequence
+
+1. Re-fetch and inspect current remote heads and current source before coding.
+2. On `feature-validation`, add focused DTM slot parsing and device methods for discovery and recall, reusing `TesseractApiClient`.
+3. Add exactly three momentary Button entities and register them in the driver.
+4. Add mocked unit tests for discovery parsing, exact GET route/parameters, `ok=true`, negative/malformed responses, transport failures, and disconnected behavior. Automated tests must not write to a live processor.
+5. Run compile checks, the complete unit suite, Ruff, and simulator validation.
+6. Mirror runtime files byte-for-byte to `tests-and-docs`; keep tests and documentation on `tests-and-docs`.
+7. Test on the physical Remote. Separately, when HDR10 playback is available, compare relevant DTM settings before/after recall and assess actual processing behavior.
+
+No runtime implementation or change to `main` was made during this validation/review session.
