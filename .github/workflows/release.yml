@@ -158,8 +158,28 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Reuse a matching staging image or reject a collision
+        id: existing
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          STAGING_TAG: build-${{ needs.resolve.outputs.sha }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
+          EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" >/dev/null 2>&1; then
+            docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" --raw > existing.json
+            jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' existing.json
+            DIGEST="$(docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" | awk '/Digest:/ {print $2; exit}')"
+            echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'exists=false' >> "$GITHUB_OUTPUT"
+          fi
       - name: Build and push immutable staging image
         id: stage
+        if: steps.existing.outputs.exists != 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -182,7 +202,7 @@ jobs:
           STAGING_TAG: build-${{ needs.resolve.outputs.sha }}
           EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
           EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
-          EXPECTED_DIGEST: ${{ steps.stage.outputs.digest }}
+          EXPECTED_DIGEST: ${{ steps.existing.outputs.digest || steps.stage.outputs.digest }}
         shell: bash
         run: |
           set -euo pipefail
