@@ -285,6 +285,21 @@ The integration obtains the current tone-mapping values from the Tesseract statu
 
 Confirm that the requested value is within the displayed range and follows the displayed step. The integration validates the request before sending it to the Tesseract. If a valid adjustment still fails, check the integration logs and confirm that the processor is reachable.
 
+## Release workflow
+
+Releases are produced by the single authoritative GitHub Actions workflow, **Release** (`.github/workflows/release.yml`). It accepts either:
+
+- **Manual:** Actions → Release → Run workflow. Enter a stable version without the `v` prefix (for example `0.3.1`). The source defaults to `main`; an alternate branch or commit is accepted only when its commit is reachable from `main`.
+- **Automatic:** Push a version tag such as `v0.3.1`. The tag's commit is used as the release source and must be reachable from `main`.
+
+Both entry points validate the source version in `pyproject.toml` and `driver.json`, run the shared compile/unit-test/Ruff checks, build the ARM64 Remote package and checksum, and build/publish the Docker image for `linux/amd64` and `linux/arm64`. Every build checks out the same resolved source SHA. The image receives OCI version and revision metadata.
+
+For a manual release, the workflow creates the Git tag only after validation and both builds have succeeded. It then creates a draft GitHub Release, attaches the package and checksum, verifies the uploaded files, and publishes the release. The workflow refuses an existing Git tag, GitHub Release, or versioned GHCR image tag rather than overwriting it.
+
+GitHub Releases and GHCR cannot be updated atomically. If a publishing stage fails, inspect the failed job and the existing tag, versioned image tag, and draft release before retrying. Do not delete or move tags or overwrite published assets as a recovery shortcut; reconcile the partial state deliberately. The `latest` Docker tag is intentionally advanced when a new versioned image is published.
+
+Ordinary pull-request, branch, and main-branch CI call the same reusable validation workflow. CI does not publish packages, images, tags, or releases.
+
 ## Support and community
 
 - **GitHub Issues:** [Report a problem or request a feature](https://github.com/joemacjr92/uc-intg-tesseract/issues)
