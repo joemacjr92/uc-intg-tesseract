@@ -1,6 +1,6 @@
 # Native OSD and navigation controls
 
-**Status:** Runtime implementation committed to `feature-validation` and mirrored to `tests-and-docs`; unit/CI and simulator validation pending. Physical Tesseract validation remains separate.  
+**Status:** Runtime implementation committed to `feature-validation` and mirrored to `tests-and-docs`; GitHub Actions run #232 passed compile, all 104 unit tests, and Ruff. Simulator validation pending. Physical Tesseract validation remains separate.  
 **Target runtime branch:** `feature-validation`  
 **Authoritative documentation branch:** `tests-and-docs`  
 **Scope:** Tesseract VP native Remote Button entities only.
@@ -93,7 +93,7 @@ The OSD operation belongs on the device because it coordinates state observation
 
 ### Unit tests
 
-Implemented in `tests/test_native_button.py` and `tests/test_native_controls_device.py`; execute the branch CI before claiming they pass.
+Implemented in `tests/test_native_button.py` and `tests/test_native_controls_device.py`. GitHub Actions run #232 passed: 104 unit tests, compile check, and Ruff.
 
 - Entity factory creates exactly seven expected Button entities with stable IDs and names.
 - Each navigation Button maps to the correct fixed key code.
