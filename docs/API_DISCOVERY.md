@@ -688,3 +688,10 @@ The user has now confirmed the integration-level behavior:
 This closes the DTM integration feature. The earlier note that dynamic-name simulator validation and physical Remote validation were still outstanding is superseded by this user confirmation and the explicit decision not to perform physical Remote/HDR10 tests. This does not claim that HDR10 image processing was independently measured.
 
 For further Remote feature ideas, see `docs/REMOTE_FEATURE_REVIEW.md` Section 10. PJLink picture blank/unblank is the leading candidate for a use-case discussion; full presets, profile mappings, scenes/app launching, CEC, Cube sleep, and IR management remain deferred. No additional feature is approved for implementation by this discovery update.
+
+
+## 17. OSD visibility working contract (2026-12-16)
+
+For the native OSD toggle work, the user has directed the integration to treat the top-level `osd` field returned by `GET /api/status?lite=1` as the current visibility indicator, with numeric `0` meaning OSD off. The implementation should interpret numeric `1` as OSD on.
+
+This is an explicit user-approved working assumption for the integration feature; it is not a new physical-device capture or independent verification of firmware semantics. The implementation must read the field fresh on each button press, reject missing/invalid values without issuing a command, and then call `POST /api/osd?show=1` when off or `POST /api/osd?show=0` when on. Do not use `osd_wanted`, cached state, or `?tv=1` as the toggle source. See [Native OSD and navigation controls](NATIVE_OSD_CONTROLS.md).
