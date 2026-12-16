@@ -648,3 +648,9 @@ CEC details are deliberately not expanded into proposed integration entities or 
 - Treat observed values as one device snapshot, not universal defaults.
 - Do not infer enum labels from numeric ranges.
 - Keep CEC out of the first implementation scope unless a concrete use case makes it necessary.
+
+## 14. Updated upstream API reference (2026-12-15)
+
+The upstream Tesseract API reference supplied as `new.API.md` was promoted to the repository's canonical `API.md` on `tests-and-docs`. The duplicate staging file was removed after promotion. The newer reference documents additional API surfaces, including three DTM preset slots and their load route, direct aspect-ratio control, PJLink projector commands, Cube sleep/power controls, and lens-memory recall. It also expands HDMI/HDCP and preset/profile response details.
+
+These additions are API documentation, not proof that the corresponding operations have been validated against the live processor. In particular, DTM preset loading, full-preset loading, and profile mapping writes require a successful live response and verified state convergence before implementation as Remote controls. The integration's current Aspect Ratio Select remains the established control; do not replace it solely because a newer direct endpoint is documented. Remote feature selection should prioritize high-value, low-clutter actions such as named DTM preset recall and avoid exposing calibration, waveform, histogram, or other fine-detail controls without a clear Remote use case.
