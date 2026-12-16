@@ -85,6 +85,8 @@ jobs:
       - name: Build ARM64 executable with PyInstaller
         run: |
           docker run --rm --platform=linux/arm64 \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             docker.io/unfoldedcircle/r2-pyinstaller:3.11.12-0.3.0 \
             bash -c "cd /workspace && python -m pip install -r requirements.txt && pyinstaller --clean --onedir --strip --name intg-${DRIVER_ID} --add-data driver.json:. --collect-all zeroconf --collect-all aiohttp --collect-all ucapi --collect-all ucapi_framework intg_tesseract/__main__.py"
