@@ -107,7 +107,7 @@ Implemented in `tests/test_native_button.py` and `tests/test_native_controls_dev
 
 ### Simulator validation
 
-**Not yet performed.**
+**Not yet performed as a live simulator session.** A code-level compatibility review of `joemacjr92/uc-simulator` `feature-validation` (HEAD `36f6fa83b9754796fdee6822407e9db332dfc696`) confirms its generic `ButtonEntity` accepts `entity_type=button`, supports AVAILABLE/UNAVAILABLE states, and builds the UC `push` command. This does not prove the seven entities were displayed or pressed in a running simulator.
 
 - All seven entities appear as Buttons.
 - OSD press invokes the intended toggle path.
