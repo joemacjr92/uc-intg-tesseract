@@ -326,8 +326,8 @@ The current `feature-validation` workflow runs compile and unit tests. The `test
 ### Still outstanding
 
 1. Confirm the latest `tests-and-docs` CI result (compile, full unit suite, Ruff).
-2. Validate the three Buttons in the UC simulator.
-3. Validate the entities and presses on the physical Unfolded Circle Remote.
+2. Validate the renamed entities and presses on the physical Unfolded Circle Remote.
+3. Separately, with HDR10 playback active, compare relevant DTM parameters before/after recall and assess actual image-processing behavior.
 4. Separately, with HDR10 playback active, compare relevant DTM parameters before/after recall and assess actual image-processing behavior.
 
 The live API acceptance checks are complete and must not be repeated unnecessarily. Do not modify `main`, merge/promote branches, tag, or release without explicit approval.
