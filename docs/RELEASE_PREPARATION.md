@@ -6,7 +6,7 @@ Purpose: establish a safe, review-first process for the next release. This docum
 
 ## 1. Current release baseline
 
-Latest published release: v0.2.0. Its tag points to main commit 1ffadab20601b8e50f0f507be9c17634d28f355e. The release contains the ARM64 archive uc-intg-tesseract_vp-0.2.0-aarch64.tar.gz and the tesseract_vp.hash SHA-256 file. Earlier releases are v0.1.0 and v0.1.1. Both driver.json and pyproject.toml report 0.2.0 on the current main baseline. The next version has not been selected.
+Latest published release: v0.2.0. Its tag points to main commit 1ffadab20601b8e50f0f507be9c17634d28f355e. The release contains the ARM64 archive uc-intg-tesseract_vp-0.2.0-aarch64.tar.gz and the tesseract_vp.hash SHA-256 file. Earlier releases are v0.1.0 and v0.1.1. Both driver.json and pyproject.toml report 0.2.0 on the current main baseline. The target next release is **v0.3.0**. This is the planned target only; the version metadata must be updated on the release source branch and verified before building. Do not create or move a v0.3.0 tag during preparation.
 
 Do not overwrite, move, delete, or recreate any existing release or tag.
 
@@ -15,13 +15,13 @@ Do not overwrite, move, delete, or recreate any existing release or tag.
 | Branch | Head | Role / state |
 |---|---|---|
 | main | 1ffadab20601b8e50f0f507be9c17634d28f355e | Published v0.2.0 baseline; unchanged |
-| feature-validation | 3cc9dc41b5dc72de3e5a36ed8e8c335d4298960c | 19 commits ahead of main; runtime feature work |
-| tests-and-docs | Updated by current documentation commits | Tests, CI, docs, and byte-identical runtime mirrors |
-| tests/expand-unit-coverage | 7e9641a037c2b3d0594c87c49d9e265cd68064e | Additional branch discovered during audit; inspect before any cleanup or promotion |
+| feature-validation | `6f7df670258abe0cedaa63008ef59bb6b2969b81` | 22 commits ahead of main at audit; runtime feature work |
+| tests-and-docs | Current head to be rechecked after these documentation/workflow updates | Tests, CI, docs, and byte-identical runtime mirrors |
+| tests/expand-unit-coverage | Discovered during audit; inspect before cleanup or promotion |
 
 Runtime files previously verified byte-identical between feature-validation and tests-and-docs include device.py, driver.py, api_client.py, dtm_button.py, dtm_parser.py, and native_button.py. Re-verify every file under intg_tesseract before promotion.
 
-The feature-validation branch is 19 commits ahead of main. The tests-and-docs branch contains the authoritative tests and documentation plus runtime mirrors. Do not assume that merging either branch directly is the correct release operation. Inspect the full commit-level and file-level diffs first.
+The feature-validation branch is 22 commits ahead of main at the audit snapshot. The tests-and-docs branch contains the authoritative tests and documentation plus runtime mirrors. Do not assume that merging either branch directly is the correct release operation. Inspect the full commit-level and file-level diffs first.
 
 ## 3. Features intended for the next release candidate
 
@@ -55,7 +55,7 @@ User-local validation on 2026-12-16:
 
 ## 4. Test and validation evidence
 
-Tests workflow run #232 passed compile, 104 unit tests, and Ruff at code/test commit a9e8ff1c1a3b6e4784a6056097e36c61f5f3b03f. The subsequent docs-only commits passed in Tests workflow run #237 at the then-current docs branch head. Earlier incremental runs failed and were corrected; do not describe every run as green.
+Tests workflow run **#246** passed on `feature-validation` commit `6f7df670258abe0cedaa63008ef59bb6b2969b81`: Python compilation, unit tests, and Ruff all succeeded. The run was manually dispatched and completed successfully. This is the current verified code/test SHA; any later candidate SHA must receive its own successful run.
 
 User-local OSD/navigation testing is separate from CI and simulator validation. Simulator compatibility was reviewed at code level; do not claim a live simulator session unless one is separately performed.
 
@@ -77,7 +77,7 @@ Current behavior:
 ### Problems to fix or explicitly accept before another release
 
 A. Manual dispatch is not restricted to main.
-There is no guard rejecting workflow_dispatch from a feature branch. Dispatch from the wrong ref could build unpromoted code, push Docker tags including latest, and create a release tag pointing at that branch commit.
+There is no guard rejecting workflow_dispatch from a feature branch. Dispatch from the wrong ref could build unpromoted code, push Docker tags including latest, and create a release tag pointing at that branch commit. The existing workflow remains unsafe and must not be dispatched.
 
 B. Release test gate is weaker than normal CI.
 The build workflow installs requirements.txt, runs compile and unit tests, but does not run Ruff. The separate Tests workflow runs Ruff. The release gate should run the same complete validation suite or require a verified check on the exact release SHA.
@@ -107,14 +107,21 @@ This sequence is proposed for review; it is not permission to execute release ac
 4. Review the DTM and OSD/navigation diffs; exclude unrelated or experimental code.
 5. Run complete tests/compile/Ruff against the exact candidate SHA. Inspect failures, not just the final status badge.
 6. Verify driver.json, pyproject.toml, README, changelog/release notes, dependency pins, minimum Core API, and next version agree.
-7. Propose and approve a main-only release guard, complete test gate, version-consistency check, concurrency strategy, and safe Docker publication sequence.
-8. Only after approval, build a candidate artifact from the exact approved commit without prematurely moving latest or publishing a public release.
-9. Inspect bundle layout, executable, metadata, checksum, and Docker image architecture/tags.
-10. Install the candidate bundle on a test Remote or the user's Remote only with explicit agreement; confirm startup, setup, entity creation, and basic controls.
-11. Present exact commit SHA, version, test evidence, artifact names/hashes, Docker tags, and release notes. Wait for explicit approval before publishing or promoting mutable tags.
-12. Publish only the specifically approved artifacts and tags. Verify the final release, tag target, assets, and container tags afterward.
+7. The isolated candidate workflow is maintained on tests-and-docs. It is manually dispatched from that branch, checks out an explicitly selected source ref (default `feature-validation`), validates version consistency and runs compile/unit/Ruff, then builds an ARM64 bundle and checksum as private workflow artifacts only. It must never publish Docker images, create tags, or create GitHub releases.
+8. Once the release source is selected, update `driver.json` and `pyproject.toml` to `0.3.0` on the source branch, mirror the metadata to tests-and-docs, and confirm both match. README examples continue to describe the currently published v0.2.0 until v0.3.0 is actually published.
+9. Build a candidate artifact from the exact selected source commit without prematurely moving latest or publishing a public release.
+10. Inspect bundle layout, executable, metadata, and checksum. Docker image publication is deferred to the separately approved publication stage.
+11. Install the candidate bundle on a test Remote or the user's Remote only with explicit agreement; confirm startup, setup, entity creation, and basic controls.
+12. Present exact commit SHA, version, test evidence, artifact names/hashes, Docker tags, and release notes. Wait for explicit approval before publishing or promoting mutable tags.
+13. Publish only the specifically approved artifacts and tags. Verify the final release, tag target, assets, and container tags afterward.
 
-## 7. Hard change-control rules
+## 7. Candidate workflow
+
+A separate workflow, `candidate.yml`, is intended solely for release-candidate construction. It is manually dispatched from `tests-and-docs`, checks out the requested source ref (default `feature-validation`), resolves and records the exact commit SHA, checks that `driver.json` and `pyproject.toml` agree, runs compile, all unit tests, and Ruff, then builds the ARM64 Remote bundle. It uploads the archive and SHA-256 checksum as short-retention GitHub Actions artifacts. It has read-only repository permissions and performs no Docker login/push, tag creation, GitHub release creation, or publication. The existing `build.yml` is unchanged and remains prohibited for manual dispatch.
+
+The candidate workflow is not a publication workflow. A successful candidate run is not permission to publish or promote anything.
+
+## 8. Hard change-control rules
 
 - No modification of main without explicit approval.
 - No merge, rebase, force-push, tag creation/movement/deletion, release creation/publication, Docker push, or build dispatch without explicit approval.
@@ -125,6 +132,6 @@ This sequence is proposed for review; it is not permission to execute release ac
 - Keep tests, CI, and authoritative docs on tests-and-docs.
 - Preserve v0.2.0 and all earlier releases.
 
-## 8. Starting point for the next chat
+## 9. Starting point for the next chat
 
 Read this document and docs/DEVELOPMENT_HANDOFF.md first. Begin with a read-only audit. The goal is to prepare a controlled release plan, not to perform the release. Present the branch promotion strategy and required workflow safeguards for approval before making changes.
