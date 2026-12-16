@@ -23,7 +23,7 @@ No runtime changes were made as part of this review.
 
 ## 2. Current integration inventory
 
-The reviewed `feature-validation` runtime contains:
+The pre-DTM review snapshot contained 41 entities. The current `feature-validation` runtime adds three DTM preset Buttons, bringing the inventory to 44:
 
 | Entity type | Count | Source / purpose |
 |---|---:|---|
@@ -31,7 +31,8 @@ The reviewed `feature-validation` runtime contains:
 | HDMI signal sensors | 11 | `/api/info` |
 | Number entities | 18 | Tone-mapping and picture adjustments |
 | Aspect Ratio Select | 1 | Forced aspect override, `params.aspect_force` |
-| **Total** | **41** | |
+| DTM preset Buttons | 3 | Momentary recall of slots 1–3 |
+| **Total** | **44** | |
 
 The current refresh model is:
 
