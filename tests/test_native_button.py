@@ -17,14 +17,16 @@ class FakeDevice:
     def __init__(self):
         self.osd_presses = 0
         self.navigation_presses = []
+        self.osd_result = True
+        self.navigation_result = True
 
     async def toggle_osd(self):
         self.osd_presses += 1
-        return True
+        return self.osd_result
 
     async def send_navigation_key(self, direction):
         self.navigation_presses.append(direction)
-        return True
+        return self.navigation_result
 
 
 class NativeButtonTests(unittest.IsolatedAsyncioTestCase):
@@ -90,6 +92,15 @@ class NativeButtonTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(result, StatusCodes.OK)
 
         self.assertEqual(self.device.navigation_presses, ["up", "down", "left", "right", "select", "back"])
+
+    async def test_reports_device_action_failure_to_remote(self):
+        entity = create_native_buttons(self.config, self.device)[0]
+        self.device.osd_result = False
+
+        result = await entity._handle_command(entity, button.Commands.PUSH, None)
+
+        self.assertEqual(result, StatusCodes.SERVER_ERROR)
+        self.assertEqual(self.device.osd_presses, 1)
 
     async def test_rejects_unsupported_commands_and_disconnected_device(self):
         entity = create_native_buttons(self.config, self.device)[0]
