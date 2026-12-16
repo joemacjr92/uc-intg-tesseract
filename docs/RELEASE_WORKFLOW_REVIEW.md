@@ -55,7 +55,7 @@ The workflow includes:
 - Verification of the exact two-platform set, image metadata, digest consistency, package checksum, uploaded release assets, and draft state before publishing.
 - A guarded resume path for partial releases. Resume is allowed only when existing objects match the selected source SHA; existing release assets are never overwritten.
 
-The Docker platform checks were tightened during this review to require exactly one `amd64` and one `arm64` manifest, rather than merely counting two matching entries.
+The Docker platform checks were tightened during this review to require exactly one `amd64` and one `arm64` manifest, rather than merely counting two matching entries. The Docker publishing job also has a shared concurrency group to prevent different version workflows from concurrently moving `latest`.
 
 ## Review and CI results
 
@@ -68,7 +68,7 @@ The Docker platform checks were tightened during this review to require exactly 
 
 1. **Final-head CI:** The full validation workflow is green on the review-doc commit. If any further code or workflow edits are made, require a new green run on that newer head.
 2. **Release execution remains untested:** Do not describe this workflow as end-to-end release-tested until a future, explicitly approved version is run.
-3. **One release at a time:** The concurrency key is version-specific. The latest-image ancestry check protects against ordinary rollback, but it is a preflight check rather than an atomic registry compare-and-swap. Do not run releases for different versions concurrently; otherwise their updates to `latest` could race.
+3. **Serialized latest publishing:** The Docker publishing job now uses a shared concurrency group, so only one release can update `latest` at a time. GitHub Actions keeps at most one pending run in a concurrency group; if several releases are queued, a newer pending run can replace an older pending run. A canceled release must be explicitly rerun. The ancestry check remains a fail-closed guard, not an atomic registry compare-and-swap.
 4. **Recovery is intentionally conservative:** If a release stops after creating a tag, image, or draft, rerun the same version against the same source SHA with `resume_existing=true`. If any existing object points elsewhere or has different contents, stop and investigate rather than overwriting it.
 5. **Manual source selection:** The selected branch/commit must already be reachable from `main`, and both package metadata versions must equal the requested release version.
 
