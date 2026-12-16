@@ -5,7 +5,7 @@
 
 Monitor and adjust your Tesseract Video Processor directly from an Unfolded Circle Remote 2 or Remote 3. The integration brings playback and HDMI signal information into the Remote and provides eighteen live Number controls for the Tesseract's picture settings.
 
-The integration reads the current settings from the processor, keeps the Remote entities synchronized with the device, and sends adjustments back to the Tesseract when you operate the controls. An Aspect Ratio Select provides the processor's fixed aspect-ratio override choices. Three momentary DTM preset buttons recall the processor's numbered tone-mapping presets.
+The integration reads the current settings from the processor, keeps the Remote entities synchronized with the device, and sends adjustments back to the Tesseract when you operate the controls. An Aspect Ratio Select provides the processor's fixed aspect-ratio override choices. Three momentary DTM preset buttons recall the processor's named tone-mapping presets. Seven native Buttons provide an OSD toggle and directional/select/back key actions.
 
 ## Features
 
@@ -73,6 +73,15 @@ The button entity IDs remain stable and slot-based:
 The integration discovers slot numbers and names on initial connection and reconnection. If a name changes in the Tesseract UI, the Remote definition is updated after the integration is reloaded. Immediate or periodic rediscovery is not implemented and is not currently planned. A temporary discovery failure retains the last valid names; button availability still follows device connectivity and the latest successful slot discovery.
 
 Pressing a button recalls its numeric slot with `GET /api/preset?dtm=<slot>` through the shared serialized API client. These are momentary actions, not a Select or an indication of the active slot. The user has confirmed that the API-derived names are displayed and that pressing each button changes the corresponding preset on the Tesseract device. HDR10 processing behavior is outside the integration's accepted validation scope.
+
+### Native OSD and navigation buttons
+
+Seven momentary Buttons are available:
+
+- **OSD** — toggles the Tesseract on-screen display using a fresh status read before each press.
+- **Up, Down, Left, Right, Select, Back** — send fixed Android key events through the Tesseract API.
+
+The navigation API forwards key events to the foreground Android app. It does not guarantee that every key press is routed specifically to the Tesseract OSD; behavior depends on which app or UI is active.
 
 ### Playback sensors
 
@@ -216,7 +225,7 @@ A stable IP address or DHCP reservation is recommended.
 
 The integration tests the connection using the supplied address and port before saving the configuration. If the connection test fails, check the address, port, network routing, and firewall rules, then try again.
 
-After setup, the integration creates the playback sensors, input/output signal sensors, eighteen picture Number entities, the Aspect Ratio Select entity, and three DTM preset recall buttons.
+After setup, the integration creates the playback sensors, input/output signal sensors, eighteen picture Number entities, the Aspect Ratio Select entity, three DTM preset recall buttons, and seven native OSD/navigation Buttons.
 
 ## Using the integration
 
