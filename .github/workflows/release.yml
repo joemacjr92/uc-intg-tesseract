@@ -138,6 +138,9 @@ jobs:
           retention-days: 30
 
   build-docker:
+    concurrency:
+      group: tesseract-latest-image-publish
+      cancel-in-progress: false
     name: Build and publish multi-platform Docker image
     needs: [resolve, validate, build-arm64]
     runs-on: ubuntu-24.04
