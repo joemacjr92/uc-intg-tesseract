@@ -5,7 +5,7 @@
 
 Monitor and adjust your Tesseract Video Processor directly from an Unfolded Circle Remote 2 or Remote 3. The integration brings playback and HDMI signal information into the Remote and provides eighteen live Number controls for the Tesseract's picture settings.
 
-The integration reads the current settings from the processor, keeps the Remote entities synchronized with the device, and sends adjustments back to the Tesseract when you operate the controls. An Aspect Ratio Select provides the processor's fixed aspect-ratio override choices.
+The integration reads the current settings from the processor, keeps the Remote entities synchronized with the device, and sends adjustments back to the Tesseract when you operate the controls. An Aspect Ratio Select provides the processor's fixed aspect-ratio override choices. Three momentary DTM preset buttons recall the processor's numbered tone-mapping presets.
 
 ## Features
 
@@ -59,6 +59,18 @@ Choose the Tesseract's aspect-ratio override from a Select entity on the Remote:
 - 2.76
 
 The selected option is read from `params.aspect_force` in `GET /api/status`. Selecting an option writes only `aspect_force` through `POST /api/params`. The option list is fixed to the choices observed on the processor; an unrecognized device value is shown as unknown rather than mapped to a guessed option. This setting is the forced aspect-ratio override, not the runtime aspect-ratio sensor or `aspect_mode`.
+
+### DTM preset recall buttons
+
+Recall one of the Tesseract's three saved DTM-only preset slots directly from the Remote:
+
+- Load DTM Preset 1
+- Load DTM Preset 2
+- Load DTM Preset 3
+
+During connection setup, the integration discovers the available slot numbers with `GET /api/dtm-presets`. Each button recalls its matching slot with `GET /api/preset?dtm=<slot>` through the shared serialized API client. A button is available only when its slot was discovered and the device is connected.
+
+These are momentary actions, not a Select or an indication of the active slot. The live API has accepted all three recall requests, but parameter convergence and the resulting HDR10 image-processing behavior have not yet been verified.
 
 ### Playback sensors
 
@@ -202,7 +214,7 @@ A stable IP address or DHCP reservation is recommended.
 
 The integration tests the connection using the supplied address and port before saving the configuration. If the connection test fails, check the address, port, network routing, and firewall rules, then try again.
 
-After setup, the integration creates the playback sensors, input/output signal sensors, eighteen picture Number entities, and the Aspect Ratio Select entity.
+After setup, the integration creates the playback sensors, input/output signal sensors, eighteen picture Number entities, the Aspect Ratio Select entity, and three DTM preset recall buttons.
 
 ## Using the integration
 
