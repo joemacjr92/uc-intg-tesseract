@@ -511,3 +511,57 @@ Do not modify `main`, merge, tag, release, or force-push without explicit user a
 - `tests-and-docs` commit `5bb6f6a3ef75443ea30e521e2fa26027a03ab17e` verifies a failed device action is returned to the Remote as `SERVER_ERROR`.
 
 The branch workflow file defines push, pull-request, and manual triggers. No workflow run or combined status check was returned for the commits created through the connected GitHub integration. A local clone/test attempt was blocked because the execution environment could not resolve `github.com`. Therefore compile, unit-test, and Ruff execution remain unconfirmed despite the test cases being committed.
+
+
+## 10. Current project state and release-preparation handoff (2026-12-16)
+
+### Current remote branch heads at this documentation checkpoint
+
+- main: 1ffadab20601b8e50f0f507be9c17634d28f355e — published v0.2.0 baseline, untouched.
+- feature-validation: 3cc9dc41b5dc72de3e5a36ed8e8c335d4298960c — 19 commits ahead of main.
+- tests-and-docs: updated by the documentation commits recorded in this handoff; contains tests, CI, docs, and runtime mirrors.
+- An additional remote branch, tests/expand-unit-coverage, exists at 7e9641a037c2b3d0594c87c49d9e265cd68064e. Inspect its purpose before any cleanup or promotion; do not delete, merge, or reset it by assumption.
+
+Runtime files previously verified byte-identical between feature-validation and tests-and-docs include device.py, driver.py, dtm_button.py, dtm_parser.py, native_button.py, and api_client.py. Re-verify the entire intg_tesseract directory before release promotion.
+
+### Current accepted feature inventory
+
+- Existing playback and HDMI signal sensors.
+- Eighteen live picture/tone-mapping Number entities.
+- One Aspect Ratio Select for params.aspect_force.
+- Three DTM preset recall Buttons.
+- Seven native Buttons: OSD, Up, Down, Left, Right, Select, Back.
+
+DTM is implemented and accepted: button names come from GET /api/dtm-presets; stable IDs are slot-based; recall uses GET /api/preset?dtm=<slot>; changed names are picked up after integration reload; no periodic name polling, active-slot Select/sensor, or save/delete controls. The user confirmed the names and recall behavior. HDR10 processing verification is outside the accepted integration scope.
+
+Native OSD/navigation local validation (2026-12-16): the user reports the OSD toggle works correctly. All six navigation buttons work but currently affect the Cube/foreground Android UI rather than the Tesseract OSD. This is consistent with /api/key forwarding Android keys to the foreground app. The user considers it acceptable for now; it is not a release blocker and does not authorize more routing work. OSD toggle uses the user's approved osd 0/1 assumption, a fresh status read, and serialized read/decide/write.
+
+### Current CI evidence
+
+- Tests workflow run #232 at code/test commit a9e8ff1c1a3b6e4784a6056097e36c61f5f3b03f passed compile, all 104 unit tests, and Ruff.
+- Subsequent docs-only commits culminated in Tests workflow run #237 at the then-current tests-and-docs head; run #237 succeeded.
+- Several earlier incremental runs failed during test development. The final result was corrected; do not imply every run passed.
+- User-local OSD/navigation testing is separate from CI. Simulator code-level compatibility review is not a live simulator session.
+
+### Release history and build workflow audit
+
+Published releases: v0.1.0, v0.1.1, and v0.2.0. The v0.2.0 tag points to main commit 1ffadab20601b8e50f0f507be9c17634d28f355e and has the ARM64 archive plus SHA-256 hash. Preserve all existing tags/releases.
+
+The current .github/workflows/build.yml pipeline runs tests, reads the version from driver.json, builds the ARM64 Remote bundle, pushes multi-platform Docker images tagged v<version> and latest, and creates a draft GitHub release.
+
+Audit findings that must be addressed or explicitly accepted before another build:
+- It runs automatically on every push to main and also allows manual workflow_dispatch.
+- There is no guard requiring a manually selected ref to be main. Dispatching from a feature branch could publish Docker tags including latest and create a release tag pointing at unpromoted code.
+- Its test job runs compile and unit tests but not Ruff, unlike the separate Tests workflow.
+- It does not explicitly assert driver.json and pyproject.toml versions agree.
+- Docker tags are pushed before the draft GitHub release is reviewed; draft status does not protect those tags, especially latest.
+- Manual and push-triggered runs may overlap; evaluate concurrency protection.
+- Verify the exact selected ref/SHA, version, tag/release existence, archive layout, executable, metadata, and checksum before publication.
+
+A push or merge to main is therefore a release-triggering action, not harmless branch cleanup. The next chat must first propose a guarded release design. These findings do not authorize workflow edits or a build dispatch.
+
+### Release-preparation constraints
+
+GitHub remains authoritative. Do not modify main, merge, rebase divergent histories, create/move/delete tags, publish Docker tags, create/publish releases, or dispatch the build workflow without explicit approval. Never dispatch the current workflow from a feature branch. Do not merge tests-and-docs wholesale without reviewing the full diff and intended release contents. Determine a safe promotion strategy that carries the intended runtime, tests, CI, and documentation without accidentally triggering publication.
+
+See docs/RELEASE_PREPARATION.md for the detailed read-only audit and proposed sequence.
