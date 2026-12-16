@@ -442,3 +442,61 @@ Implementation contract:
 - No OSD state sensor, Switch entity, or separate Show/Hide buttons.
 
 This is the user's accepted working assumption, not a newly captured physical-device verification. The full seven-Button design and test plan remain in [Native OSD and navigation controls](NATIVE_OSD_CONTROLS.md). The six navigation actions and their fixed Android key codes are unchanged. Continue implementation on `feature-validation`, documentation/tests on `tests-and-docs`, and leave `main` untouched absent explicit approval.
+
+
+## 7. Native OSD and navigation Buttons — implementation handoff (2026-12-16)
+
+### Approved behavior
+
+The feature adds exactly seven native momentary Button entities: OSD, Up, Down, Left, Right, Select, and Back. There is no OSD sensor, Switch, separate Show/Hide control, arbitrary Android key-code entity, or background polling task.
+
+The OSD working contract is user-directed: read top-level `osd` from a fresh `GET /api/status?lite=1`; numeric 0 means off and numeric 1 means on. Off sends `POST /api/osd?show=1`; on sends `POST /api/osd?show=0`. Do not use `osd_wanted`, cached state, or `?tv=1`. This is an accepted integration assumption, not independent physical-firmware verification.
+
+Navigation uses `POST /api/key?code=<keycode>` with fixed mappings: Up 19, Down 20, Left 21, Right 22, Select 23, Back 4.
+
+### Runtime implementation
+
+- `intg_tesseract/device.py`: `toggle_osd()` and `send_navigation_key()`; all HTTP remains device-owned and uses the shared `TesseractApiClient`.
+- OSD read/decide/write is protected by a dedicated `asyncio.Lock`; serializing individual API requests is not sufficient to prevent concurrent toggle races.
+- Both writes require a JSON mapping with `ok is True`; transport, malformed-response, and API rejection paths return failure.
+- `intg_tesseract/native_button.py`: generic `TesseractNativeButton` and fixed seven-button factory.
+- `intg_tesseract/driver.py`: registers the native button factory alongside existing entities.
+- Existing DTM buttons, sensors, numbers, and Aspect Ratio Select are unchanged.
+
+### Branch checkpoints and commits
+
+At the start of implementation:
+- `main`: `1ffadab20601b8e50f0f507be9c17634d28f355e` (untouched).
+- `feature-validation`: `bcd5cf187f12d84f26d543137891abc3c975e362`.
+- `tests-and-docs`: `be3830d0bb85e08f3fd248605384c1d0f81b5442`.
+
+Runtime implementation commits on `feature-validation`:
+- `b4d61596f69128f37f911ba317c151ceed5f6a10` — device methods and serialized OSD toggle.
+- `029916e9ec1c413ffa98901574f651973ccf8934` — driver registration.
+- `553ec20d662e45c4fe4f91e6880d10b24eb26c5a` — native button module.
+
+Mirrored runtime commits on `tests-and-docs`:
+- `fc4e173a748d81dc7114116186225a2d1850ef80` — device.
+- `81ebc00484cfa614fd46b2f5c77ca36214ced9e8` — driver.
+- `874902851aaf6049a72d97f0713a91a84d535daf` — native button module.
+
+Tests added on `tests-and-docs`:
+- `tests/test_native_button.py` — seven entities, IDs/names/actions, availability, PUSH handling, unsupported commands.
+- `tests/test_native_controls_device.py` — OSD transitions, invalid state, failure/rejection, disconnected behavior, fixed navigation key codes, concurrent toggles.
+
+Documentation updated:
+- `docs/NATIVE_OSD_CONTROLS.md`
+- `docs/API_DISCOVERY.md`
+- `docs/REMOTE_FEATURE_REVIEW.md`
+
+### Validation status at handoff
+
+- Unit tests: added, execution not yet confirmed.
+- Compile/Ruff/CI: not yet confirmed.
+- Simulator: not yet validated.
+- Physical Remote: not validated.
+- Physical Tesseract: not validated.
+
+Do not describe mocked unit tests as simulator or hardware validation. Next, run the branch CI and resolve any failures before simulator testing. Then verify that the seven entities appear as native Buttons and dispatch the intended actions. Physical Tesseract validation remains a separate, user-directed step.
+
+Do not modify `main`, merge, tag, release, or force-push without explicit user approval.
