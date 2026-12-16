@@ -203,3 +203,16 @@ When documents disagree with current runtime or tests, identify the discrepancy 
 > Do not change main, merge, tag, publish, deploy, force-push, delete branches, or rewrite history without my explicit approval. Do not merge the historical dev/framework-bootstrap branch wholesale. Keep Tesseract integration work separate from HTP-1, Symphony VP, UC simulator, and CouchOS projects.
 >
 > Distinguish unit/CI, simulator, physical Remote, and live Tesseract evidence. Do not invent API behavior or defaults. Do not perform live-device POST writes during automated tests. Before implementation, explain the exact scope and branch/base and preserve unrelated work.
+
+
+## 11. DTM preset buttons — accepted behavior (2026-12-15)
+
+The integration exposes exactly three momentary DTM preset recall buttons:
+- Display names are taken directly from `GET /api/dtm-presets`.
+- Stable entity IDs remain slot-based: `dtm_preset_1`, `dtm_preset_2`, and `dtm_preset_3`.
+- Pressing each button recalls its numeric slot using `GET /api/preset?dtm=<slot>`.
+- The user confirmed the names are API-derived and pressing the buttons changes the preset on the Tesseract device.
+- If a preset is renamed in the Tesseract UI, the displayed name refreshes after the integration is reloaded. This is accepted; no periodic refresh is planned.
+- Physical Remote validation and HDR10 playback validation are explicitly not required.
+
+See `docs/REMOTE_FEATURE_REVIEW.md` Section 10 for the next API feature candidates. No new feature is approved for implementation yet.
