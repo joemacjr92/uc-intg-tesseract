@@ -12,6 +12,11 @@ on:
         required: false
         default: main
         type: string
+      resume_existing:
+        description: Resume a partial release only when existing objects match the selected source SHA
+        required: false
+        default: false
+        type: boolean
   push:
     tags:
       - 'v*'
@@ -33,6 +38,8 @@ jobs:
       tag: ${{ steps.resolve.outputs.tag }}
       sha: ${{ steps.resolve.outputs.sha }}
       driver_id: ${{ steps.resolve.outputs.driver_id }}
+      tag_exists: ${{ steps.resolve.outputs.tag_exists }}
+      release_exists: ${{ steps.resolve.outputs.release_exists }}
     steps:
       - name: Check out source and tags
         uses: actions/checkout@v6
@@ -45,6 +52,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           INPUT_VERSION: ${{ inputs.version }}
+          RESUME_INPUT: ${{ inputs.resume_existing }}
         shell: bash
         run: |
           set -euo pipefail
@@ -53,9 +61,16 @@ jobs:
             [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Version must be stable semver without v prefix'; exit 1; }
             TAG="v$VERSION"
             SHA="$(git rev-parse HEAD)"
+            TAG_EXISTS=true
             git fetch origin main --no-tags
             git merge-base --is-ancestor "$SHA" origin/main || { echo 'Selected source is not reachable from main'; exit 1; }
-            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then echo "Refusing to overwrite existing tag $TAG"; exit 1; fi
+            TAG_EXISTS=false
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+              [[ "$RESUME_INPUT" == "true" ]] || { echo "Tag $TAG exists; set resume_existing only to resume a partial release"; exit 1; }
+              git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
+              test "$(git rev-parse "$TAG^{commit}")" = "$SHA" || { echo "Existing tag $TAG points to a different source SHA"; exit 1; }
+              TAG_EXISTS=true
+            fi
           else
             TAG="${GITHUB_REF_NAME}"
             [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Tag must be vMAJOR.MINOR.PATCH'; exit 1; }
