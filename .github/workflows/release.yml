@@ -217,7 +217,7 @@ jobs:
         with:
           name: arm64-package-${{ needs.resolve.outputs.version }}-${{ needs.resolve.outputs.sha }}
       - name: Create tag for manual release
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && needs.resolve.outputs.tag_exists != 'true'
         env:
           TAG: ${{ needs.resolve.outputs.tag }}
           SHA: ${{ needs.resolve.outputs.sha }}
@@ -225,17 +225,33 @@ jobs:
           set -euo pipefail
           git tag -a "$TAG" "$SHA" -m "Release $TAG"
           git push origin "refs/tags/$TAG"
-      - name: Create GitHub Release as draft and attach package
+      - name: Create GitHub Release draft when needed
+        if: needs.resolve.outputs.release_exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.resolve.outputs.tag }}
           VERSION: ${{ needs.resolve.outputs.version }}
         run: |
-          gh release create "$TAG" \
-            "uc-intg-${{ needs.resolve.outputs.driver_id }}-$VERSION-aarch64.tar.gz" \
-            "uc-intg-${{ needs.resolve.outputs.driver_id }}-$VERSION-aarch64.tar.gz.sha256" \
-            --draft --verify-tag --title "Tesseract VP Integration $TAG" \
-            --notes "Release $VERSION. Source commit: ${{ needs.resolve.outputs.sha }}."
+          gh release create "$TAG" --draft --verify-tag --title "Tesseract VP Integration $TAG" --notes "Release $VERSION. Source commit: ${{ needs.resolve.outputs.sha }}."
+      - name: Upload missing release assets without overwriting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          DRIVER_ID: ${{ needs.resolve.outputs.driver_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE="uc-intg-$DRIVER_ID-$VERSION-aarch64.tar.gz"
+          CHECKSUM="$PACKAGE.sha256"
+          EXISTING="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          for FILE in "$PACKAGE" "$CHECKSUM"; do
+            if grep -Fxq "$FILE" <<< "$EXISTING"; then
+              echo "Keeping existing draft asset $FILE"
+            else
+              gh release upload "$TAG" "$FILE"
+            fi
+          done
       - name: Verify package checksum and release assets
         env:
           GH_TOKEN: ${{ github.token }}
