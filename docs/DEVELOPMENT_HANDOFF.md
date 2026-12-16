@@ -565,3 +565,17 @@ A push or merge to main is therefore a release-triggering action, not harmless b
 GitHub remains authoritative. Do not modify main, merge, rebase divergent histories, create/move/delete tags, publish Docker tags, create/publish releases, or dispatch the build workflow without explicit approval. Never dispatch the current workflow from a feature branch. Do not merge tests-and-docs wholesale without reviewing the full diff and intended release contents. Determine a safe promotion strategy that carries the intended runtime, tests, CI, and documentation without accidentally triggering publication.
 
 See docs/RELEASE_PREPARATION.md for the detailed read-only audit and proposed sequence.
+
+
+## 10. Post-merge release workflow status — 2026-12-16
+
+The detailed current audit is [docs/POST_MERGE_RELEASE_WORKFLOW_REVIEW.md](POST_MERGE_RELEASE_WORKFLOW_REVIEW.md). Read it before any future release operation.
+
+- PR #15, which redesigned release publication around staged Docker promotion, is merged.
+- Current main: `a6cd58a2b50ce743f018dd17a3751f143f444d9a`; merge commit: `d2688351de5452e0e8cf88507d856dce813ed245`.
+- Main validation run [#49876926044](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49876926044) passed on the exact main SHA, including package metadata, actionlint, compile, unit tests, and Ruff.
+- Published tags/releases are v0.1.0, v0.1.1, v0.2.0, and v0.3.0. The v0.3.0 tag remains at `a4690ebcfcc7356dbc7c5072305d03b24204d2dc`; do not modify it.
+- The merged workflow has been statically reviewed. No demonstrated code blocker was found, but no new end-to-end release was run.
+- GHCR package-specific tags/digests were not independently verified. A future release audit must inspect GHCR with authenticated read-only registry access before deciding whether to build, resume, or promote.
+
+**Current operating rule:** do not dispatch the release workflow, create/move tags, publish releases, push/promote Docker images, or change `latest` without explicit approval. Do not repeat builds or redesign the workflow without a concrete validation gap or demonstrated defect. GitHub remote state is authoritative.
