@@ -200,13 +200,14 @@ The earlier documentation branch `docs/preset-profile-api-next-steps` contained 
 - Verify enum labels and semantics before exposing additional settings.
 - Inspect other documented read endpoints only when tied to an agreed feature; defer broad CEC, image-analysis, and backup exploration.
 
-### Preset/Profile findings carried forward
+### Preset / DTM / Profile findings carried forward
 
-The supplied API reference documents two different operations:
-- `POST /api/presets`: `action=load` and `name=<preset-name>` to load an existing saved Preset.
-- `POST /api/profiles`: `kind=game|hdmi|film|video|sdr` and `preset=<name>` to assign a Preset to a source-category mapping; an empty preset clears the mapping.
+The canonical `API.md` now reflects the newer upstream API reference and documents these distinct concepts:
+- **Full presets:** named collections of all settings, including load/save/delete operations.
+- **DTM presets:** three numbered slots containing tone-mapping settings only, with separate slot load/save/delete operations and a direct `?dtm=1|2|3` recall route.
+- **Profiles:** mappings from source categories (`game`, `hdmi`, `film`, `video`, `sdr`) to full presets.
 
-The earlier query-string Preset selector attempt returned HTTP 200 but an application-level error: `{"ok":false,"error":"give the preset a name"}`. A demo handler using form fields was found, but it is not authoritative evidence for live firmware. Neither operation has a confirmed live success response or verified state-convergence behavior. These writes remain unvalidated and must not be exposed as Remote controls until confirmed against the physical processor.
+The earlier query-string full-preset attempt returned HTTP 200 but an application-level error (`{"ok":false,"error":"give the preset a name"}`). The newer direct-load route, DTM slot operations, and profile writes have not yet been confirmed by a successful live response and verified state convergence on the physical processor. Keep these features distinct and do not expose them as Remote controls until validated. For a Remote-oriented feature review, named DTM preset recall is a promising candidate; preset editing, profile administration, and fine-grained calibration remain out of scope unless a clear use case emerges.
 
 ### Historical release and pull-request record
 
