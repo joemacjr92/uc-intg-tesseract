@@ -675,3 +675,16 @@ The physical API acceptance checks were completed against the active Tesseract a
 **Evidence boundary:** these results confirm reachability, slot discovery, and application-level acceptance of all three recall requests. They do not confirm that the expected DTM parameters converged or that HDR10 image processing changed. No before/after parameter comparison was performed. No save or delete operation was called.
 
 The integration implementation uses `GET /api/dtm-presets` once during connection setup and the shared serialized client for `GET /api/preset?dtm=<slot>` when a button is pressed. See the [DTM preset buttons](REMOTE_FEATURE_REVIEW.md#9-dtm-button-implementation-status) and [development handoff](DEVELOPMENT_HANDOFF.md).
+
+
+## 16. DTM integration acceptance and Remote scope update (2026-12-15)
+
+The user has now confirmed the integration-level behavior:
+- The three DTM button display names are the names returned by `GET /api/dtm-presets`.
+- Pressing the buttons recalls/changes the corresponding preset on the Tesseract device.
+- A preset name changed in the Tesseract UI is reflected after the integration is reloaded. Immediate refresh is not supported or required; this is accepted for now.
+- No physical Remote or HDR10 processing validation is required for acceptance.
+
+This closes the DTM integration feature. The earlier note that dynamic-name simulator validation and physical Remote validation were still outstanding is superseded by this user confirmation and the explicit decision not to perform physical Remote/HDR10 tests. This does not claim that HDR10 image processing was independently measured.
+
+For further Remote feature ideas, see `docs/REMOTE_FEATURE_REVIEW.md` Section 10. PJLink picture blank/unblank is the leading candidate for a use-case discussion; full presets, profile mappings, scenes/app launching, CEC, Cube sleep, and IR management remain deferred. No additional feature is approved for implementation by this discovery update.
