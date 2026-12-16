@@ -654,3 +654,22 @@ CEC details are deliberately not expanded into proposed integration entities or 
 The upstream Tesseract API reference supplied as `new.API.md` was promoted to the repository's canonical `API.md` on `tests-and-docs`. The duplicate staging file was removed after promotion. The newer reference documents additional API surfaces, including three DTM preset slots and their load route, direct aspect-ratio control, PJLink projector commands, Cube sleep/power controls, and lens-memory recall. It also expands HDMI/HDCP and preset/profile response details.
 
 These additions are API documentation, not proof that the corresponding operations have been validated against the live processor. In particular, DTM preset loading, full-preset loading, and profile mapping writes require a successful live response and verified state convergence before implementation as Remote controls. The integration's current Aspect Ratio Select remains the established control; do not replace it solely because a newer direct endpoint is documented. Remote feature selection should prioritize high-value, low-clutter actions such as named DTM preset recall and avoid exposing calibration, waveform, histogram, or other fine-detail controls without a clear Remote use case.
+
+
+## 15. Live DTM preset API acceptance (2026-12-15)
+
+The physical API acceptance checks were completed against the active Tesseract at `10.0.0.16:8090`, from PC `10.0.0.20`. No video was playing during these requests.
+
+- TCP port 8090 was reachable.
+- `GET /api/status?lite=1` succeeded and reported `dtm.active=false` with `reason=no HDR10 video yet`.
+- `GET /api/dtm-presets` returned HTTP 200 and:
+
+  ```json
+  {"slots":[{"slot":1,"name":"DTM 1"},{"slot":2,"name":"DTM 2"},{"slot":3,"name":"DTM 3"}]}
+  ```
+
+- `GET /api/preset?dtm=1`, `?dtm=2`, and `?dtm=3` each returned `ok=true`.
+
+**Evidence boundary:** these results confirm reachability, slot discovery, and application-level acceptance of all three recall requests. They do not confirm that the expected DTM parameters converged or that HDR10 image processing changed. No before/after parameter comparison was performed. No save or delete operation was called.
+
+The integration implementation uses `GET /api/dtm-presets` once during connection setup and the shared serialized client for `GET /api/preset?dtm=<slot>` when a button is pressed. See the [DTM preset buttons](REMOTE_FEATURE_REVIEW.md#9-dtm-button-implementation-status) and [development handoff](DEVELOPMENT_HANDOFF.md).
