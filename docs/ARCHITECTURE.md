@@ -19,7 +19,7 @@ API client       state parsers      control state
    +-----------------+------------------+
                      |
                  UC entities
-            sensors / select / numbers
+            sensors / select / numbers / buttons
 ```
 
 ## API client
@@ -43,6 +43,7 @@ API client       state parsers      control state
 - Playback state is sourced from `/api/events`.
 - Input/output signal state is sourced from `/api/info`.
 - Number-control values and API limits, together with the selected aspect-ratio override, are sourced from `/api/status`.
+- DTM preset slot numbers are discovered once during connection setup from `/api/dtm-presets`; they are not polled.
 - Current values, historical diagnostics, defaults, and limits remain separate concepts.
 - Invalid, incomplete, non-finite, or otherwise unsupported status data must not be treated as a valid numeric value.
 
@@ -60,6 +61,7 @@ API client       state parsers      control state
 - Aspect Ratio is a Select populated from the fixed OSD choices. Its current override is read from `params.aspect_force` in `/api/status`; explicit selections write only `aspect_force` through `/api/params`. Unknown device values are not mapped to a guessed option.
 - The Load Profile selector implementation is retained but is not registered with the Remote; its live write behavior remains unresolved.
 - Eighteen Number entities expose the supported picture controls. Their names, API keys, ranges, steps, scaling, and adjustment behavior are defined by the current runtime configuration and tests. Do not substitute the older six-control scope documented in the historical bootstrap branch.
+- Three momentary Buttons recall DTM preset slots 1, 2, and 3. Slot availability follows the one-time `/api/dtm-presets` discovery result; pressing a button issues `GET /api/preset?dtm=<slot>` through the shared serialized client. The API response must contain `ok: true` for the command to succeed. No active-slot state is represented.
 - Number commands validate the requested value against the current entity specification and device state before writing. Increment/decrement behavior respects each control's adjustment direction and step semantics.
 - Only an explicit entity command sends a setting write, and the request contains only the selected parameter.
 
