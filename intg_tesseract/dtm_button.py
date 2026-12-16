@@ -29,7 +29,28 @@ class TesseractDtmPresetButton(ButtonEntity):
         self.subscribe_to_device(device)
 
     async def sync_state(self) -> None:
-        """Expose button availability from connection and discovered slots."""
+        """Synchronize the API-provided name and button availability."""
+        desired_name = self._device.dtm_preset_name(self._slot)
+        current_name = self.name
+        if isinstance(current_name, dict) and current_name.get("en") != desired_name:
+            current_name["en"] = desired_name
+            driver = self._device.driver
+            if driver is not None:
+                try:
+                    if not driver.update_entity(self):
+                        _LOG.debug(
+                            "[%s] DTM button definition is not registered yet: %s",
+                            self._device.log_id,
+                            self.id,
+                        )
+                except Exception:
+                    _LOG.warning(
+                        "[%s] Unable to update DTM button definition for slot %d",
+                        self._device.log_id,
+                        self._slot,
+                        exc_info=True,
+                    )
+
         available = self._device.is_connected and self._slot in self._device.dtm_preset_slots
         self.set_state(
             button.States.AVAILABLE if available else button.States.UNAVAILABLE,
@@ -65,11 +86,11 @@ def create_dtm_preset_buttons(
     config: "TesseractConfig",
     device: "TesseractDevice",
 ) -> list[TesseractDtmPresetButton]:
-    """Create the three fixed DTM preset recall buttons."""
+    """Create the three fixed-ID DTM preset recall buttons."""
     return [
         TesseractDtmPresetButton(
             f"button.{config.identifier}.dtm_preset_{slot}",
-            f"DTM Preset {slot}",
+            device.dtm_preset_name(slot),
             device,
             slot,
         )
