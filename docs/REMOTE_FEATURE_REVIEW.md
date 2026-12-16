@@ -298,3 +298,44 @@ Names changed through the Tesseract UI will be picked up on the next integration
 - **Unit tests / CI:** `tests-and-docs` run **198** passed: compile, all 88 unit tests, and Ruff. The corrected DTM parser, device, and button tests cover API names, stable IDs, name updates, and retention after discovery failure.
 
 No changes have been made to `main`, and no branch promotion, merge, tag, or release has been performed.
+
+
+## 10. DTM feature closure and remaining Remote opportunities (2026-12-15)
+
+### DTM implementation accepted
+
+The user has completed the agreed simulator/device validation:
+
+- The three displayed button names are the exact names returned by `GET /api/dtm-presets`.
+- Pressing the buttons recalls the corresponding DTM preset on the Tesseract device.
+- If a preset name is changed in the Tesseract UI, the integration's entity name does not refresh immediately. It refreshes after the integration is reloaded. This behavior is explicitly accepted for now.
+- No periodic name polling or additional synchronization mechanism is requested.
+- Physical Unfolded Circle Remote validation is not required.
+- HDR10 playback/processing validation is not required for integration acceptance. If the Tesseract accepts a recall but does not apply the expected DTM behavior during HDR10 playback, that is a Tesseract/firmware issue outside this integration's acceptance scope.
+
+**DTM status: implementation accepted and closed.** Do not reopen validation or add synchronization work unless the user asks.
+
+### Other API features worth considering for the Remote
+
+The following is the existing candidate inventory, not authorization to implement any item.
+
+| Candidate | API surface | Remote fit | Current assessment |
+|---|---|---|---|
+| PJLink projector picture blank/unblank | `GET/POST /api/pjlink`, `do=blank|unblank` | Potentially useful one-touch picture mute | **Best candidate to investigate next**, but first establish whether it duplicates existing Sony projector/Remote activity controls and whether the Tesseract's PJLink target is configured. |
+| PJLink projector power on/off | `POST /api/pjlink`, `do=on|off` | Could be convenient as direct actions | Defer until the blank/unblank use case is assessed; likely overlaps existing projector and activity control. |
+| PJLink projector mute/unmute | `POST /api/pjlink`, `do=mute|unmute` | Less clear than picture blanking | Defer; API documentation says mute affects picture and sound, so avoid confusing it with picture-only blanking. |
+| Full saved presets | `GET /api/presets`, `POST /api/presets`, `/api/preset?load=...` | Could expose named picture configurations | Defer. Earlier request returned an application-level error; live write semantics and state convergence remain unverified. Keep distinct from the accepted DTM-only buttons. |
+| Profile mappings | `GET/POST /api/profiles` | Automatic source-to-preset selection | Defer. Primarily configuration/automation rather than a direct button; write behavior and resulting state are unverified. |
+| Scenes | `GET /api/scenes`, scene execution | Could provide one-tap multi-step actions | Defer. Existing Remote activities and system automation may already be a better home. Do not duplicate workflows without a specific use case. |
+| App launching | `GET /api/scenes?apps=1` and scene `open=` steps | Could launch a source app | Defer; likely belongs in existing source/Kodi activity controls. |
+| CEC commands | `GET/POST /api/cec` | Could expose display/AVR/source commands | Defer. Broad overlap with existing Remote buttons and activity control; no concrete gap has been established. |
+| Cube sleep | `POST /api/power?do=sleep` | Could be a direct device action | Defer; prefer activity/system-level power handling unless a specific workflow requires it. |
+| Lens memory recall | `GET/POST /api/lens` | Not applicable to the current projector setup | Excluded: documented lens integration is for XGIMI TITAN, while this theater uses a Sony VPL-XW5000ES. |
+| IR learning/blasting and administration | `GET/POST /api/ir` | Potentially broad control of other devices | Not a focused Tesseract Remote feature; avoid turning this integration into a general-purpose IR manager. |
+| Calibration/LUT/pattern generation and image analysis | `/api/calib`, `/api/lut`, histogram/curve data | Specialist setup/diagnostics | Exclude from routine Remote entities. |
+
+### Suggested next investigation
+
+Start with the PJLink picture blank/unblank capability only. It has the clearest potential single-action Remote use, but no implementation decision should be made until the user confirms a real workflow gap. Do not add power, mute, or status entities as a bundle.
+
+Before any implementation, verify the live PJLink configuration/status and identify whether the Remote already has an equivalent control for the Sony projector. API documentation alone is not evidence that PJLink is configured or that the commands work on this device.
