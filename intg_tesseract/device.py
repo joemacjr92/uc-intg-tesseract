@@ -60,7 +60,7 @@ class TesseractDevice(PollingDevice):
         self._aspect_ratio: float | None = None
         self._presets: list[str] = []
         self._selected_preset = ""
-        self._dtm_preset_slots: list[int] = []
+        self._dtm_preset_names: dict[int, str] = {}
         self._next_info_refresh = 0.0
         self._next_status_refresh = 0.0
         # PollingDevice emits CONNECTED only after its polling task is active.
@@ -97,7 +97,11 @@ class TesseractDevice(PollingDevice):
     @property
     def dtm_preset_slots(self) -> list[int]:
         """Return the DTM preset slots discovered during connection setup."""
-        return list(self._dtm_preset_slots)
+        return list(self._dtm_preset_names)
+
+    def dtm_preset_name(self, slot: int) -> str:
+        """Return the API-provided name, or a stable fallback before discovery."""
+        return self._dtm_preset_names.get(slot, f"DTM Preset {slot}")
 
     @property
     def selected_preset(self) -> str:
@@ -195,13 +199,21 @@ class TesseractDevice(PollingDevice):
             _LOG.warning("[%s] Unable to load saved profiles from /api/presets", self.name, exc_info=True)
 
     async def _refresh_dtm_presets(self) -> None:
-        """Discover the numbered DTM slots without blocking device monitoring."""
+        """Discover DTM slot names; retain the last valid snapshot on failure."""
         try:
             response = await self._client.request("GET", "dtm-presets")
-            self._dtm_preset_slots = parse_dtm_presets(response)
+            presets = parse_dtm_presets(response)
         except Exception:
-            self._dtm_preset_slots = []
-            _LOG.warning("[%s] Unable to discover DTM preset slots from /api/dtm-presets", self.name, exc_info=True)
+            _LOG.warning(
+                "[%s] Unable to discover DTM preset slots from /api/dtm-presets; retaining last valid names",
+                self.name,
+                exc_info=True,
+            )
+            return
+
+        if presets != self._dtm_preset_names:
+            self._dtm_preset_names = presets
+            self.push_update()
 
     async def load_dtm_preset(self, slot: int) -> bool:
         """Recall one previously discovered DTM preset slot."""
@@ -209,7 +221,7 @@ class TesseractDevice(PollingDevice):
             not self.is_connected
             or isinstance(slot, bool)
             or not isinstance(slot, int)
-            or slot not in self._dtm_preset_slots
+            or slot not in self._dtm_preset_names
         ):
             return False
 
@@ -430,7 +442,6 @@ class TesseractDevice(PollingDevice):
             self._aspect_ratio = None
             self._presets = []
             self._selected_preset = ""
-            self._dtm_preset_slots = []
             self._event_cursor = None
             self._next_info_refresh = 0.0
             self._next_status_refresh = 0.0
