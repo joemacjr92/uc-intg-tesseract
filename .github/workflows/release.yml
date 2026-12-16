@@ -22,8 +22,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 concurrency:
   group: release-${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
@@ -33,6 +32,8 @@ jobs:
   resolve:
     name: Resolve and guard release source
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.resolve.outputs.version }}
       tag: ${{ steps.resolve.outputs.tag }}
@@ -41,8 +42,7 @@ jobs:
       tag_exists: ${{ steps.resolve.outputs.tag_exists }}
       release_exists: ${{ steps.resolve.outputs.release_exists }}
     steps:
-      - name: Check out source and tags
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_ref || github.ref }}
           fetch-depth: 0
@@ -71,7 +71,7 @@ jobs:
               TAG_EXISTS=true
             fi
           else
-            TAG="${GITHUB_REF_NAME}"
+            TAG="$GITHUB_REF_NAME"
             [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Tag must be vMAJOR.MINOR.PATCH'; exit 1; }
             VERSION="${TAG#v}"
             SHA="$(git rev-parse HEAD)"
@@ -93,7 +93,7 @@ jobs:
             RELEASE_EXISTS=true
           fi
           printf 'version=%s\ntag=%s\nsha=%s\ndriver_id=%s\ntag_exists=%s\nrelease_exists=%s\n' "$VERSION" "$TAG" "$SHA" "$DRIVER_ID" "$TAG_EXISTS" "$RELEASE_EXISTS" >> "$GITHUB_OUTPUT"
-          echo "Release $TAG from $SHA"
+
   validate:
     name: Run shared validation
     needs: resolve
@@ -105,9 +105,10 @@ jobs:
     name: Build ARM64 Remote package
     needs: [resolve, validate]
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
     steps:
-      - name: Check out exact validated source
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           ref: ${{ needs.resolve.outputs.sha }}
           fetch-depth: 1
@@ -127,8 +128,7 @@ jobs:
           NAME="uc-intg-$DRIVER_ID-$VERSION-aarch64"
           tar czf "$NAME.tar.gz" -C artifacts .
           sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256"
-      - name: Upload immutable build output
-        uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7
         with:
           name: arm64-package-${{ needs.resolve.outputs.version }}-${{ needs.resolve.outputs.sha }}
           path: |
@@ -137,75 +137,35 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  build-docker:
-    concurrency:
-      group: tesseract-latest-image-publish
-      cancel-in-progress: false
-    name: Build and publish multi-platform Docker image
+  stage-docker:
+    name: Build and verify staging multi-platform Docker image
     needs: [resolve, validate, build-arm64]
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.stage.outputs.digest }}
     steps:
-      - name: Check out exact validated source
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           ref: ${{ needs.resolve.outputs.sha }}
-          fetch-depth: 0
-      - name: Set up QEMU and Buildx
-        uses: docker/setup-qemu-action@v3
+          fetch-depth: 1
+      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Check existing versioned image and protect latest from rollback
-        id: existing
-        env:
-          IMAGE: ghcr.io/${{ github.repository }}
-          TAG: ${{ needs.resolve.outputs.tag }}
-          VERSION: ${{ needs.resolve.outputs.version }}
-          EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
-          RESUME: ${{ github.event_name == 'push' || inputs.resume_existing }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          check_latest_ancestry() {
-            if docker buildx imagetools inspect "$IMAGE:latest" >/dev/null 2>&1; then
-              docker buildx imagetools inspect "$IMAGE:latest" --raw > latest.json
-              LATEST_SHA="$(jq -r '.annotations["org.opencontainers.image.revision"] // empty' latest.json)"
-              [[ -n "$LATEST_SHA" ]] || { echo 'Cannot safely update latest: current image has no revision annotation'; exit 1; }
-              git fetch origin main --no-tags
-              git cat-file -e "$LATEST_SHA^{commit}" 2>/dev/null || { echo "Cannot verify current latest revision $LATEST_SHA"; exit 1; }
-              git merge-base --is-ancestor "$LATEST_SHA" "$EXPECTED_SHA" || { echo "Refusing to move latest backwards: current latest revision $LATEST_SHA is not an ancestor of $EXPECTED_SHA"; exit 1; }
-            fi
-          }
-          check_latest_ancestry
-          if docker buildx imagetools inspect "$IMAGE:$TAG" >/dev/null 2>&1; then
-            [[ "$RESUME" == "true" ]] || { echo "Image $IMAGE:$TAG exists; enable resume_existing only to resume a partial release"; exit 1; }
-            docker buildx imagetools inspect "$IMAGE:$TAG" --raw > manifest.json
-            jq -e --arg sha "$EXPECTED_SHA" --arg version "$VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' manifest.json
-            DIGEST="$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '/Digest:/ {print $2; exit}')"
-            echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
-            echo 'exists=true' >> "$GITHUB_OUTPUT"
-            LATEST_DIGEST="$(docker buildx imagetools inspect "$IMAGE:latest" 2>/dev/null | awk '/Digest:/ {print $2; exit}' || true)"
-            if [[ "$LATEST_DIGEST" != "$DIGEST" ]]; then
-              docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
-            fi
-          else
-            echo 'exists=false' >> "$GITHUB_OUTPUT"
-          fi
-      - name: Build and push both architectures
-        id: image
-        if: steps.existing.outputs.exists != 'true'
+      - name: Build and push immutable staging image
+        id: stage
         uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ghcr.io/${{ github.repository }}:${{ needs.resolve.outputs.tag }}
-            ghcr.io/${{ github.repository }}:latest
+          tags: ghcr.io/${{ github.repository }}:build-${{ needs.resolve.outputs.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.resolve.outputs.version }}
@@ -216,39 +176,45 @@ jobs:
             index:org.opencontainers.image.revision=${{ needs.resolve.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Verify versioned and latest image metadata
+      - name: Verify staging image metadata and platforms
         env:
           IMAGE: ghcr.io/${{ github.repository }}
-          TAG: ${{ needs.resolve.outputs.tag }}
+          STAGING_TAG: build-${{ needs.resolve.outputs.sha }}
           EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
           EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
-          EXPECTED_DIGEST: ${{ steps.image.outputs.digest || steps.existing.outputs.digest }}
+          EXPECTED_DIGEST: ${{ steps.stage.outputs.digest }}
         shell: bash
         run: |
           set -euo pipefail
-          docker buildx imagetools inspect "$IMAGE:$TAG" --raw > manifest.json
-          jq -e '([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' manifest.json
-          jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version' manifest.json
-          ACTUAL_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '/Digest:/ {print $2; exit}')"
+          docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" --raw > manifest.json
+          jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' manifest.json
+          ACTUAL_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" | awk '/Digest:/ {print $2; exit}')"
           test "$ACTUAL_DIGEST" = "$EXPECTED_DIGEST"
-          LATEST_DIGEST="$(docker buildx imagetools inspect "$IMAGE:latest" | awk '/Digest:/ {print $2; exit}')"
-          test "$LATEST_DIGEST" = "$EXPECTED_DIGEST"
 
   publish-release:
-    name: Tag source, create draft, verify, and publish GitHub Release
-    needs: [resolve, build-arm64, build-docker]
+    name: Create tag, promote Docker image, and publish GitHub Release
+    needs: [resolve, build-arm64, stage-docker]
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    concurrency:
+      group: tesseract-latest-image-publish
+      cancel-in-progress: false
     steps:
-      - name: Check out exact release source
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           ref: ${{ needs.resolve.outputs.sha }}
           fetch-depth: 0
-      - name: Download ARM64 package
-        uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v7
         with:
           name: arm64-package-${{ needs.resolve.outputs.version }}-${{ needs.resolve.outputs.sha }}
-      - name: Create tag for manual release
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create tag only after all builds and verification succeed
         if: github.event_name == 'workflow_dispatch' && needs.resolve.outputs.tag_exists != 'true'
         env:
           TAG: ${{ needs.resolve.outputs.tag }}
@@ -257,6 +223,45 @@ jobs:
           set -euo pipefail
           git tag -a "$TAG" "$SHA" -m "Release $TAG"
           git push origin "refs/tags/$TAG"
+      - name: Verify existing latest cannot be rolled back
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker buildx imagetools inspect "$IMAGE:latest" >/dev/null 2>&1; then
+            docker buildx imagetools inspect "$IMAGE:latest" --raw > latest.json
+            LATEST_SHA="$(jq -r '.annotations["org.opencontainers.image.revision"] // empty' latest.json)"
+            [[ -n "$LATEST_SHA" ]] || { echo 'Cannot safely update latest: current image has no revision annotation'; exit 1; }
+            git fetch origin main --no-tags
+            git cat-file -e "$LATEST_SHA^{commit}" 2>/dev/null || { echo "Cannot verify current latest revision $LATEST_SHA"; exit 1; }
+            git merge-base --is-ancestor "$LATEST_SHA" "$EXPECTED_SHA" || { echo "Refusing to move latest backwards: current latest revision $LATEST_SHA is not an ancestor of $EXPECTED_SHA"; exit 1; }
+          fi
+      - name: Promote verified staging image to release tags
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          STAGING_TAG: build-${{ needs.resolve.outputs.sha }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
+          EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" --raw > staging.json
+          jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' staging.json
+          STAGING_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" | awk '/Digest:/ {print $2; exit}')"
+          if docker buildx imagetools inspect "$IMAGE:$RELEASE_TAG" >/dev/null 2>&1; then
+            RELEASE_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$RELEASE_TAG" | awk '/Digest:/ {print $2; exit}')"
+            test "$RELEASE_DIGEST" = "$STAGING_DIGEST" || { echo "Existing $RELEASE_TAG image differs from verified staging image; refusing to overwrite"; exit 1; }
+          fi
+          docker buildx imagetools create --tag "$IMAGE:$RELEASE_TAG" --tag "$IMAGE:latest" "$IMAGE@$STAGING_DIGEST"
+          docker buildx imagetools inspect "$IMAGE:$RELEASE_TAG" --raw > release.json
+          jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' release.json
+          RELEASE_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$RELEASE_TAG" | awk '/Digest:/ {print $2; exit}')"
+          LATEST_DIGEST="$(docker buildx imagetools inspect "$IMAGE:latest" | awk '/Digest:/ {print $2; exit}')"
+          test "$RELEASE_DIGEST" = "$STAGING_DIGEST"
+          test "$LATEST_DIGEST" = "$STAGING_DIGEST"
       - name: Create GitHub Release draft when needed
         if: needs.resolve.outputs.release_exists != 'true'
         env:
