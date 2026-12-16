@@ -261,3 +261,35 @@ Do not add a DTM Select or DTM active-slot sensor; no authoritative active-slot 
 7. Test on the physical Remote. Separately, when HDR10 playback is available, compare relevant DTM settings before/after recall and assess actual processing behavior.
 
 No runtime implementation or change to `main` was made during this validation/review session.
+
+
+## 9. DTM Button implementation status (2026-12-15)
+
+The physical API acceptance checks recorded above are complete, and the agreed runtime implementation has now been added to `feature-validation`.
+
+The integration exposes exactly three momentary Buttons:
+
+- Load DTM Preset 1
+- Load DTM Preset 2
+- Load DTM Preset 3
+
+Implementation behavior:
+
+- Discover slot numbers once during connection setup using `GET /api/dtm-presets`.
+- Register all three fixed Button entities.
+- Mark a button available only while the device is connected and its slot was discovered.
+- On `push`, call `GET /api/preset?dtm=<slot>` through the existing serialized `TesseractApiClient`.
+- Treat the recall as successful only when the response is an object containing `ok: true`.
+- Do not poll for DTM slot state or represent an active slot.
+
+The runtime implementation is mirrored byte-for-byte to `tests-and-docs`. Focused parser, device, and button tests have been added on that branch.
+
+### Remaining validation
+
+- **Unit tests / CI:** the button test harness required a correction after its first run; the corrected tests are on `tests-and-docs` and await the full CI result.
+- **UC simulator:** not yet validated.
+- **Physical Unfolded Circle Remote:** not yet validated.
+- **Live Tesseract API:** slot discovery and all three recall commands are accepted, tested separately from the integration.
+- **Actual HDR10 processing:** not yet validated; parameter convergence and image effect remain outstanding.
+
+No changes have been made to `main`, and no branch promotion, merge, tag, or release has been performed.
