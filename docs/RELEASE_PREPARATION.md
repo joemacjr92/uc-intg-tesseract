@@ -189,3 +189,21 @@ Manual dispatch link: https://github.com/joemacjr92/uc-intg-tesseract/actions/wo
 ### Change-control reminder
 
 No changes have been made to main. No tag has been created or moved. No GitHub release has been created or published. No Docker image has been pushed. The legacy `build.yml` remains unsafe and must not be dispatched.
+
+
+## 11. Post-merge release workflow audit — 2026-12-16 (supersedes older snapshots)
+
+The current post-merge audit is recorded in [POST_MERGE_RELEASE_WORKFLOW_REVIEW.md](POST_MERGE_RELEASE_WORKFLOW_REVIEW.md). This section supersedes earlier workflow, main-SHA, validation, and published-version snapshots in this document where they conflict.
+
+- PR #15 (“Redesign release workflow with staged Docker promotion”) is merged.
+- Current main SHA: `a6cd58a2b50ce743f018dd17a3751f143f444d9a`.
+- Merge commit: `d2688351de5452e0e8cf88507d856dce813ed245`.
+- Main validation run [#49876926044](https://github.com/joemacjr92/uc-intg-tesseract/actions/runs/49876926044) passed on that exact SHA, including metadata checks, actionlint, compile, unit tests, and Ruff.
+- Published tags/releases are v0.1.0, v0.1.1, v0.2.0, and v0.3.0. The v0.3.0 tag target remains `a4690ebcfcc7356dbc7c5072305d03b24204d2dc`; preserve the published tag and release.
+- The merged `release.yml` and `validate.yml` were reviewed. The staged-image/digest promotion design and recovery guards look coherent in static review; no demonstrated code blocker was found.
+- No new release workflow was dispatched and no tag, release, or Docker image was modified during the audit.
+- GHCR tag/digest inventory could not be independently verified. Obtain authenticated read-only registry evidence before any future release action.
+
+### Next release gate
+
+Do not create another candidate branch or run another build by default. First identify the exact release version and source SHA, verify validation for that exact SHA, inspect current GitHub and GHCR state (including partial staging/promotion state), and present the planned operation. Wait for explicit approval before dispatching, tagging, publishing, pushing/promoting images, or moving `latest`. See the audit document for the full checklist and change-control rules.
