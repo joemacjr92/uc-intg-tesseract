@@ -1,6 +1,6 @@
 # Native OSD and navigation controls
 
-**Status:** Design approved; API state semantics still require live verification.  
+**Status:** Design approved; user-directed OSD state assumption accepted for implementation.  
 **Target runtime branch:** `feature-validation`  
 **Authoritative documentation branch:** `tests-and-docs`  
 **Scope:** Tesseract VP native Remote Button entities only.
@@ -31,35 +31,22 @@ The repository's canonical `API.md` documents:
 - `POST /api/osd?show=0` to hide the OSD.
 - `POST /api/key?code=<keycode>` to send an Android key code to the foreground app.
 - `GET /api/status` includes top-level `osd` and `osd_wanted` fields.
-- `GET /api/status?tv=1` is described as marking the OSD as showing.
 
-The API reference does **not** currently define the exact semantics, types, freshness, or relationship of `osd` and `osd_wanted`. It also does not establish whether `?tv=1` is a read-only observation, a query mode with side effects, or simply a special status representation.
+The user has explicitly directed the implementation to treat the top-level `osd` status field as the current visibility indicator, with numeric `0` meaning the OSD is off. This is the agreed working contract for the feature; it has not been independently confirmed by new live captures in this session. Do not substitute `osd_wanted` or `GET /api/status?tv=1` for this field.
 
-Therefore, the documented API is sufficient to send explicit show/hide and navigation commands, but is not yet sufficient to implement a dependable toggle.
+## 3. OSD toggle behavior
 
-## 3. OSD toggle behavior and unresolved prerequisite
+On each OSD Button press:
 
-A button press must determine the current OSD visibility and then request the opposite explicit state:
+1. Fetch a fresh `GET /api/status?lite=1` response immediately before deciding.
+2. Read the top-level `osd` field.
+3. If `osd == 0`, call `POST /api/osd?show=1`.
+4. If `osd == 1`, call `POST /api/osd?show=0`.
+5. If the status request fails, the field is missing, or its value is not a supported binary value, fail safely and do not issue a show/hide request.
 
-1. Read a reliable current visibility value.
-2. If currently visible, call `POST /api/osd?show=0`.
-3. If currently hidden, call `POST /api/osd?show=1`.
-4. Treat missing, malformed, stale, or contradictory state as an unsuccessful operation; do not guess and do not blindly invert a cached value.
+Do not rely on a cached/polled OSD value. Do not infer visibility from `osd_wanted`. Do not add an OSD state sensor, a background polling task, or an extra visibility entity.
 
-Before implementation, perform live API discovery on the target Tesseract:
-
-1. Capture `GET /api/status?lite=1` with the OSD visibly hidden.
-2. Capture `GET /api/status?lite=1` with the OSD visibly open.
-3. Compare the exact values and JSON types of `osd` and `osd_wanted`.
-4. Repeat after closing the OSD and after any automatic OSD timeout, if applicable.
-5. Separately compare `GET /api/status?tv=1` with the OSD hidden and visible. Confirm whether this request is safe to poll and whether its response reliably distinguishes the two states.
-6. Verify the response from explicit show and hide commands and determine whether the status fields converge immediately or asynchronously.
-
-Record raw response excerpts (with unrelated data removed) and conclusions in [API discovery](API_DISCOVERY.md) before implementing the toggle.
-
-**Implementation gate:** Only use a field or query mode as the toggle source if the live test demonstrates that it reliably represents actual current visibility, including transitions and automatic dismissal. Prefer actual visibility over an intent/requested-state field. If no reliable observation exists, stop and bring the limitation back for a design decision rather than shipping a misleading toggle.
-
-Rapid repeated presses are another consideration. The eventual device-level toggle operation should serialize its read/decide/write sequence so two concurrent presses cannot both read the same state and issue the same command. It should use the existing shared API client and should not add a polling loop or state sensor.
+The device-level toggle operation must serialize its read/decide/write sequence so concurrent presses cannot both read the same state and issue the same command. Use the existing shared `TesseractApiClient` for both requests. Validate the API response and report a failed command if the request fails or the API explicitly rejects it.
 
 ## 4. Navigation behavior
 
@@ -139,4 +126,4 @@ Keep validation claims separate: unit/CI, simulator, and physical Tesseract resu
 - Authoritative tests, CI, and development documentation live on `tests-and-docs`.
 - Any runtime files mirrored between these branches must remain byte-identical.
 - Do not modify `main`, create a release, tag, merge, or force-push as part of this work without explicit user approval.
-- Do not begin runtime implementation until the OSD visibility discovery prerequisite in Section 3 has been completed and recorded.
+- The user-approved `osd == 0` means off contract is sufficient to proceed with implementation; no additional live-discovery gate is required.
