@@ -285,6 +285,25 @@ The integration obtains the current tone-mapping values from the Tesseract statu
 
 Confirm that the requested value is within the displayed range and follows the displayed step. The integration validates the request before sending it to the Tesseract. If a valid adjustment still fails, check the integration logs and confirm that the processor is reachable.
 
+## Release workflow
+
+Releases are produced by the single authoritative GitHub Actions workflow, **Release** (`.github/workflows/release.yml`). It accepts either:
+
+- **Manual:** Actions → Release → Run workflow. Enter a stable version without the `v` prefix (for example `0.3.1`). The source defaults to `main`; an alternate branch or commit is accepted only when its commit is reachable from `main`.
+- **Automatic:** Push a version tag such as `v0.3.1`. The tag's commit is used as the release source and must be reachable from `main`.
+
+Both entry points resolve one exact source SHA, validate the matching versions in `pyproject.toml` and `driver.json`, and run the shared compile, unit-test, Ruff, and actionlint checks. They then build the ARM64 Remote package and checksum and build a multi-platform Docker image for `linux/amd64` and `linux/arm64`. All outputs are built from the same validated source SHA.
+
+The Docker build is first pushed under a commit-specific staging tag (`build-<source-sha>`) and verified for its OCI version/revision metadata and exact platform set. This staging tag is not the versioned release tag or `latest`. If a matching staging image already exists after an interrupted run, it is verified and reused; a mismatched staging image is rejected. Only after both the ARM64 package and staging Docker image have passed verification does the manual workflow create the Git tag. The workflow then promotes the verified image digest to the versioned tag and `latest`, verifies both references, creates a draft GitHub Release, uploads the package and checksum without overwriting existing assets, verifies the uploaded files, and publishes the release.
+
+The workflow uses read-only permissions by default. Only the Docker staging/promotion job receives GHCR write access, and only the final publishing job receives GitHub content write access. The publishing job serializes updates to `latest` and refuses to move it backwards based on the current image's source revision.
+
+For a partial release, rerun the same version against the exact same source ref with **Resume existing** enabled. Existing tags must point to the selected source SHA, an existing GitHub Release must still be a draft, and existing staging/versioned images must match the expected metadata and digest. Existing release assets are retained; only missing assets are uploaded. A published release or mismatched object is never modified.
+
+GitHub Releases and GHCR cannot be updated atomically. If a publishing stage fails, inspect the failed job and the existing tag, staging image, versioned image, `latest`, and draft release before retrying. Do not delete or move tags or overwrite published assets as a recovery shortcut. GitHub Actions concurrency allows one running and at most one pending job per concurrency group; a newer pending run can replace an older pending run, so a canceled waiting release must be deliberately rerun.
+
+Ordinary pull-request, branch, and main-branch CI call the same reusable validation workflow. CI does not publish versioned Docker tags, `latest`, Git tags, or GitHub Releases.
+
 ## Support and community
 
 - **GitHub Issues:** [Report a problem or request a feature](https://github.com/joemacjr92/uc-intg-tesseract/issues)

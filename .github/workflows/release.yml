@@ -1,0 +1,335 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without the v prefix (for example 0.3.1)
+        required: true
+        type: string
+      source_ref:
+        description: Source branch or commit reachable from main (defaults to main)
+        required: false
+        default: main
+        type: string
+      resume_existing:
+        description: Resume a partial release only when existing objects match the selected source SHA
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve and guard release source
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      sha: ${{ steps.resolve.outputs.sha }}
+      driver_id: ${{ steps.resolve.outputs.driver_id }}
+      tag_exists: ${{ steps.resolve.outputs.tag_exists }}
+      release_exists: ${{ steps.resolve.outputs.release_exists }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_ref || github.ref }}
+          fetch-depth: 0
+      - name: Resolve source, version, and collision guards
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          RESUME_INPUT: ${{ inputs.resume_existing }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            VERSION="$INPUT_VERSION"
+            [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Version must be stable semver without v prefix'; exit 1; }
+            TAG="v$VERSION"
+            SHA="$(git rev-parse HEAD)"
+            git fetch origin main --no-tags
+            git merge-base --is-ancestor "$SHA" origin/main || { echo 'Selected source is not reachable from main'; exit 1; }
+            TAG_EXISTS=false
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+              [[ "$RESUME_INPUT" == "true" ]] || { echo "Tag $TAG exists; set resume_existing only to resume a partial release"; exit 1; }
+              git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
+              test "$(git rev-parse "$TAG^{commit}")" = "$SHA" || { echo "Existing tag $TAG points to a different source SHA"; exit 1; }
+              TAG_EXISTS=true
+            fi
+          else
+            TAG="$GITHUB_REF_NAME"
+            [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Tag must be vMAJOR.MINOR.PATCH'; exit 1; }
+            VERSION="${TAG#v}"
+            SHA="$(git rev-parse HEAD)"
+            TAG_EXISTS=true
+            git fetch origin main --no-tags
+            git merge-base --is-ancestor "$SHA" origin/main || { echo 'Tagged source is not reachable from main'; exit 1; }
+          fi
+          DRIVER_VERSION="$(python -c 'import json; print(json.load(open("driver.json"))["version"])')"
+          PROJECT_VERSION="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          DRIVER_ID="$(python -c 'import json; print(json.load(open("driver.json"))["driver_id"])')"
+          test "$VERSION" = "$DRIVER_VERSION"
+          test "$VERSION" = "$PROJECT_VERSION"
+          test "$DRIVER_VERSION" = "$PROJECT_VERSION"
+          RELEASE_EXISTS=false
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            [[ "$EVENT_NAME" == "push" || "$RESUME_INPUT" == "true" ]] || { echo "Release $TAG exists; enable resume_existing only for a draft"; exit 1; }
+            IS_DRAFT="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+            [[ "$IS_DRAFT" == "true" ]] || { echo "Release $TAG is already published; refusing to modify it"; exit 1; }
+            RELEASE_EXISTS=true
+          fi
+          printf 'version=%s\ntag=%s\nsha=%s\ndriver_id=%s\ntag_exists=%s\nrelease_exists=%s\n' "$VERSION" "$TAG" "$SHA" "$DRIVER_ID" "$TAG_EXISTS" "$RELEASE_EXISTS" >> "$GITHUB_OUTPUT"
+
+  validate:
+    name: Run shared validation
+    needs: resolve
+    uses: ./.github/workflows/validate.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+
+  build-arm64:
+    name: Build ARM64 Remote package
+    needs: [resolve, validate]
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 1
+      - name: Build package and checksum
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+          DRIVER_ID: ${{ needs.resolve.outputs.driver_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --platform=linux/arm64 --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$GITHUB_WORKSPACE:/workspace" docker.io/unfoldedcircle/r2-pyinstaller:3.11.12-0.3.0 bash -c "cd /workspace && python -m pip install -r requirements.txt && pyinstaller --clean --onedir --strip --name intg-$DRIVER_ID --add-data driver.json:. --collect-all zeroconf --collect-all aiohttp --collect-all ucapi --collect-all ucapi_framework intg_tesseract/__main__.py"
+          mkdir -p artifacts/bin
+          mv "dist/intg-$DRIVER_ID"/* artifacts/bin/
+          mv "artifacts/bin/intg-$DRIVER_ID" artifacts/bin/driver
+          cp driver.json artifacts/
+          if [[ -f assets/driver-logo.png ]]; then cp assets/driver-logo.png artifacts/; fi
+          NAME="uc-intg-$DRIVER_ID-$VERSION-aarch64"
+          tar czf "$NAME.tar.gz" -C artifacts .
+          sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arm64-package-${{ needs.resolve.outputs.version }}-${{ needs.resolve.outputs.sha }}
+          path: |
+            uc-intg-${{ needs.resolve.outputs.driver_id }}-${{ needs.resolve.outputs.version }}-aarch64.tar.gz
+            uc-intg-${{ needs.resolve.outputs.driver_id }}-${{ needs.resolve.outputs.version }}-aarch64.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  stage-docker:
+    name: Build and verify staging multi-platform Docker image
+    needs: [resolve, validate, build-arm64]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.stage.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 1
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Reuse a matching staging image or reject a collision
+        id: existing
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          STAGING_TAG: build-${{ needs.resolve.outputs.sha }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
+          EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" >/dev/null 2>&1; then
+            docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" --raw > existing.json
+            jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' existing.json
+            DIGEST="$(docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" | awk '/Digest:/ {print $2; exit}')"
+            echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'exists=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build and push immutable staging image
+        id: stage
+        if: steps.existing.outputs.exists != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ghcr.io/${{ github.repository }}:build-${{ needs.resolve.outputs.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.resolve.outputs.version }}
+            org.opencontainers.image.revision=${{ needs.resolve.outputs.sha }}
+          annotations: |
+            index:org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            index:org.opencontainers.image.version=${{ needs.resolve.outputs.version }}
+            index:org.opencontainers.image.revision=${{ needs.resolve.outputs.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Verify staging image metadata and platforms
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          STAGING_TAG: build-${{ needs.resolve.outputs.sha }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
+          EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
+          EXPECTED_DIGEST: ${{ steps.existing.outputs.digest || steps.stage.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" --raw > manifest.json
+          jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' manifest.json
+          ACTUAL_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" | awk '/Digest:/ {print $2; exit}')"
+          test "$ACTUAL_DIGEST" = "$EXPECTED_DIGEST"
+
+  publish-release:
+    name: Create tag, promote Docker image, and publish GitHub Release
+    needs: [resolve, build-arm64, stage-docker]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    concurrency:
+      group: tesseract-latest-image-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: arm64-package-${{ needs.resolve.outputs.version }}-${{ needs.resolve.outputs.sha }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create tag only after all builds and verification succeed
+        if: github.event_name == 'workflow_dispatch' && needs.resolve.outputs.tag_exists != 'true'
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" "$SHA" -m "Release $TAG"
+          git push origin "refs/tags/$TAG"
+      - name: Verify existing latest cannot be rolled back
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker buildx imagetools inspect "$IMAGE:latest" >/dev/null 2>&1; then
+            docker buildx imagetools inspect "$IMAGE:latest" --raw > latest.json
+            LATEST_SHA="$(jq -r '.annotations["org.opencontainers.image.revision"] // empty' latest.json)"
+            [[ -n "$LATEST_SHA" ]] || { echo 'Cannot safely update latest: current image has no revision annotation'; exit 1; }
+            git fetch origin main --no-tags
+            git cat-file -e "$LATEST_SHA^{commit}" 2>/dev/null || { echo "Cannot verify current latest revision $LATEST_SHA"; exit 1; }
+            git merge-base --is-ancestor "$LATEST_SHA" "$EXPECTED_SHA" || { echo "Refusing to move latest backwards: current latest revision $LATEST_SHA is not an ancestor of $EXPECTED_SHA"; exit 1; }
+          fi
+      - name: Promote verified staging image to release tags
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          STAGING_TAG: build-${{ needs.resolve.outputs.sha }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
+          EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" --raw > staging.json
+          jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' staging.json
+          STAGING_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$STAGING_TAG" | awk '/Digest:/ {print $2; exit}')"
+          if docker buildx imagetools inspect "$IMAGE:$RELEASE_TAG" >/dev/null 2>&1; then
+            RELEASE_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$RELEASE_TAG" | awk '/Digest:/ {print $2; exit}')"
+            test "$RELEASE_DIGEST" = "$STAGING_DIGEST" || { echo "Existing $RELEASE_TAG image differs from verified staging image; refusing to overwrite"; exit 1; }
+          fi
+          docker buildx imagetools create --tag "$IMAGE:$RELEASE_TAG" --tag "$IMAGE:latest" "$IMAGE@$STAGING_DIGEST"
+          docker buildx imagetools inspect "$IMAGE:$RELEASE_TAG" --raw > release.json
+          jq -e --arg sha "$EXPECTED_SHA" --arg version "$EXPECTED_VERSION" '.annotations["org.opencontainers.image.revision"] == $sha and .annotations["org.opencontainers.image.version"] == $version and ([.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) | .architecture] | sort) == ["amd64","arm64"]' release.json
+          RELEASE_DIGEST="$(docker buildx imagetools inspect "$IMAGE:$RELEASE_TAG" | awk '/Digest:/ {print $2; exit}')"
+          LATEST_DIGEST="$(docker buildx imagetools inspect "$IMAGE:latest" | awk '/Digest:/ {print $2; exit}')"
+          test "$RELEASE_DIGEST" = "$STAGING_DIGEST"
+          test "$LATEST_DIGEST" = "$STAGING_DIGEST"
+      - name: Create GitHub Release draft when needed
+        if: needs.resolve.outputs.release_exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          gh release create "$TAG" --draft --verify-tag --title "Tesseract VP Integration $TAG" --notes "Release $VERSION. Source commit: ${{ needs.resolve.outputs.sha }}."
+      - name: Upload missing release assets without overwriting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          DRIVER_ID: ${{ needs.resolve.outputs.driver_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE="uc-intg-$DRIVER_ID-$VERSION-aarch64.tar.gz"
+          CHECKSUM="$PACKAGE.sha256"
+          EXISTING="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          for FILE in "$PACKAGE" "$CHECKSUM"; do
+            if grep -Fxq "$FILE" <<< "$EXISTING"; then
+              echo "Keeping existing draft asset $FILE"
+            else
+              gh release upload "$TAG" "$FILE"
+            fi
+          done
+      - name: Verify package checksum and release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          DRIVER_ID: ${{ needs.resolve.outputs.driver_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE="uc-intg-$DRIVER_ID-$VERSION-aarch64.tar.gz"
+          sha256sum -c "$PACKAGE.sha256"
+          gh release download "$TAG" --dir downloaded
+          cmp "$PACKAGE" "downloaded/$PACKAGE"
+          cmp "$PACKAGE.sha256" "downloaded/$PACKAGE.sha256"
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "true"
+          test "$(gh release view "$TAG" --json assets --jq '.assets | length')" -eq 2
+      - name: Publish verified GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: gh release edit "$TAG" --draft=false
