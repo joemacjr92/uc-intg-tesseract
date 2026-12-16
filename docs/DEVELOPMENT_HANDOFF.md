@@ -500,3 +500,13 @@ Documentation updated:
 Do not describe mocked unit tests as simulator or hardware validation. Next, run the branch CI and resolve any failures before simulator testing. Then verify that the seven entities appear as native Buttons and dispatch the intended actions. Physical Tesseract validation remains a separate, user-directed step.
 
 Do not modify `main`, merge, tag, release, or force-push without explicit user approval.
+
+
+### Follow-up hardening after the initial implementation commits
+
+- `feature-validation` commit `3cc9dc41b5dc72de3e5a36ed8e8c335d4298960c` adds a connection recheck between the OSD status read and write, rejects non-string navigation action inputs, and formats API error handling.
+- `tests-and-docs` commit `0aec3d0a0276f9eccee1c6fc950ec61b43c6f79c` mirrors that updated `device.py`.
+- `tests-and-docs` commit `b23090c374cfb962eb847ce6825742d1da90d1ad` makes the fixed-action entity test enforce equal-length mapping.
+- `tests-and-docs` commit `5bb6f6a3ef75443ea30e521e2fa26027a03ab17e` verifies a failed device action is returned to the Remote as `SERVER_ERROR`.
+
+The branch workflow file defines push, pull-request, and manual triggers. No workflow run or combined status check was returned for the commits created through the connected GitHub integration. A local clone/test attempt was blocked because the execution environment could not resolve `github.com`. Therefore compile, unit-test, and Ruff execution remain unconfirmed despite the test cases being committed.
