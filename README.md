@@ -3,9 +3,9 @@
 [![GitHub Release](https://img.shields.io/github/v/release/joemacjr92/uc-intg-tesseract?style=flat-square)](https://github.com/joemacjr92/uc-intg-tesseract/releases)
 [![GitHub Issues](https://img.shields.io/github/issues/joemacjr92/uc-intg-tesseract?style=flat-square)](https://github.com/joemacjr92/uc-intg-tesseract/issues)
 
-Monitor and adjust your Tesseract Video Processor directly from an Unfolded Circle Remote 2 or Remote 3. The integration brings playback and HDMI signal information into the Remote and provides eighteen live Number controls for the Tesseract's picture settings.
+Monitor and control your Tesseract Video Processor directly from an Unfolded Circle Remote 2 or Remote 3. The integration exposes playback and HDMI signal information, eighteen live Number controls for picture settings, an Aspect Ratio Select, three DTM preset recall buttons, and native OSD/navigation buttons.
 
-The integration reads the current settings from the processor, keeps the Remote entities synchronized with the device, and sends adjustments back to the Tesseract when you operate the controls. An Aspect Ratio Select provides the processor's fixed aspect-ratio override choices.
+The integration reads current settings from the processor, keeps supported Remote entities synchronized, and sends commands or adjustments back to the Tesseract when you operate the controls. DTM preset buttons recall the processor's three discovered DTM slots; native buttons toggle the OSD or send navigation commands.
 
 ## Features
 
@@ -59,6 +59,28 @@ Choose the Tesseract's aspect-ratio override from a Select entity on the Remote:
 - 2.76
 
 The selected option is read from `params.aspect_force` in `GET /api/status`. Selecting an option writes only `aspect_force` through `POST /api/params`. The option list is fixed to the choices observed on the processor; an unrecognized device value is shown as unknown rather than mapped to a guessed option. This setting is the forced aspect-ratio override, not the runtime aspect-ratio sensor or `aspect_mode`.
+
+### DTM preset recall buttons
+
+Three momentary Button entities are created for DTM preset slots 1, 2, and 3. Their displayed names are taken from the names reported by the Tesseract API when available. Pressing a button recalls that DTM preset; these buttons do not load the processor's general saved profiles.
+
+The buttons are available when the corresponding preset slot has been discovered and the processor is connected.
+
+### Native OSD and navigation buttons
+
+Seven momentary Button entities provide direct access to native Tesseract actions:
+
+| Button | Action |
+|---|---|
+| OSD | Toggles the Tesseract on-screen display using its current visibility state |
+| Up | Sends the Up navigation key |
+| Down | Sends the Down navigation key |
+| Left | Sends the Left navigation key |
+| Right | Sends the Right navigation key |
+| Select | Sends the Select/Enter navigation key |
+| Back | Sends the Back navigation key |
+
+The six navigation buttons send key commands to the foreground device interface. Depending on the active application, they may control the Android/foreground interface rather than move through the Tesseract OSD specifically. All seven buttons are momentary actions and are available while the processor is connected.
 
 ### Playback sensors
 
@@ -119,7 +141,7 @@ When running the integration in Docker, the Docker host must be able to reach bo
 ### Option 1: Install on the Remote
 
 1. Open the [Tesseract VP Releases page](https://github.com/joemacjr92/uc-intg-tesseract/releases).
-2. Download the ARM64 package for the version you want to install. For version 0.1.1, the archive is named `uc-intg-tesseract_vp-0.1.1-aarch64.tar.gz`.
+2. Download the ARM64 package for the version you want to install. For version 0.3.0, the expected archive naming pattern is `uc-intg-tesseract_vp-0.3.0-aarch64.tar.gz`.
 3. Open the Remote's web interface at `http://<remote-ip>`.
 4. Navigate to **Settings → Integrations → Add Integration**.
 5. Upload the downloaded `.tar.gz` package.
@@ -135,7 +157,7 @@ Image:
 ghcr.io/joemacjr92/uc-intg-tesseract:latest
 ```
 
-You can use the version-specific tag (for example, `v0.1.1`) to pin the container to a release.
+You can use the version-specific tag (for example, `v0.3.0`) to pin the container to a release, once that image has been published.
 
 **Docker Compose**
 
@@ -202,7 +224,7 @@ A stable IP address or DHCP reservation is recommended.
 
 The integration tests the connection using the supplied address and port before saving the configuration. If the connection test fails, check the address, port, network routing, and firewall rules, then try again.
 
-After setup, the integration creates the playback sensors, input/output signal sensors, eighteen picture Number entities, and the Aspect Ratio Select entity.
+After setup, the integration creates the playback sensors, input/output signal sensors, eighteen picture Number entities, the Aspect Ratio Select entity, three DTM preset recall buttons, and seven native OSD/navigation buttons.
 
 ## Using the integration
 
@@ -226,6 +248,14 @@ The supported range and step are shown with each Number entity. Values outside t
 ### Aspect ratio selection
 
 Use the Aspect Ratio Select entity to choose Auto or one of the supported fixed aspect-ratio overrides. The integration reads the current `aspect_force` setting during its normal status refresh and sends only the selected `aspect_force` value when you change the option.
+
+### DTM preset recall
+
+Press one of the three DTM preset buttons to recall the corresponding DTM preset slot reported by the processor. The button names follow the names supplied by the Tesseract API.
+
+### OSD and navigation
+
+Press **OSD** to toggle the Tesseract on-screen display. Use **Up**, **Down**, **Left**, **Right**, **Select**, and **Back** to send navigation keys to the foreground device interface. These keys are not guaranteed to navigate the Tesseract OSD itself; behavior depends on the active application.
 
 ### Profile selection
 

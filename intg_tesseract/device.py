@@ -1,5 +1,6 @@
 """Tesseract device lifecycle and conservative event/signal polling."""
 
+import asyncio
 import logging
 import math
 import time
@@ -11,6 +12,7 @@ from ucapi_framework import DeviceEvents, PollingDevice
 from intg_tesseract.api_client import TesseractApiClient
 from intg_tesseract.aspect_ratio import ASPECT_RATIO_VALUES, parse_aspect_force
 from intg_tesseract.config import TesseractConfig
+from intg_tesseract.dtm_parser import parse_dtm_presets
 from intg_tesseract.events import parse_event_batch
 from intg_tesseract.exceptions import TesseractResponseError
 from intg_tesseract.number_parser import NumberControlState, parse_number_controls
@@ -53,12 +55,15 @@ class TesseractDevice(PollingDevice):
     def __init__(self, device_config: TesseractConfig, **kwargs):
         super().__init__(device_config, poll_interval=EVENT_POLL_INTERVAL, **kwargs)
         self._client = TesseractApiClient(device_config.host, device_config.port)
+        # Protect the complete OSD read/decide/write operation, not just each HTTP request.
+        self._osd_toggle_lock = asyncio.Lock()
         self._event_cursor: int | None = None
         self._signal_state: TesseractSignalState | None = None
         self._number_controls: dict[str, NumberControlState] = {}
         self._aspect_ratio: float | None = None
         self._presets: list[str] = []
         self._selected_preset = ""
+        self._dtm_preset_names: dict[int, str] = {}
         self._next_info_refresh = 0.0
         self._next_status_refresh = 0.0
         # PollingDevice emits CONNECTED only after its polling task is active.
@@ -91,6 +96,15 @@ class TesseractDevice(PollingDevice):
     def presets(self) -> list[str]:
         """Return the saved profile names available to the Remote."""
         return list(self._presets)
+
+    @property
+    def dtm_preset_slots(self) -> list[int]:
+        """Return the DTM preset slots discovered during connection setup."""
+        return list(self._dtm_preset_names)
+
+    def dtm_preset_name(self, slot: int) -> str:
+        """Return the API-provided name, or a stable fallback before discovery."""
+        return self._dtm_preset_names.get(slot, f"DTM Preset {slot}")
 
     @property
     def selected_preset(self) -> str:
@@ -165,6 +179,7 @@ class TesseractDevice(PollingDevice):
         self._state = batch.state
         self._event_cursor = batch.last
         await self._refresh_presets()
+        await self._refresh_dtm_presets()
         # Tone-mapping status is supplementary; failure must not prevent sensors
         # and the profile selector from connecting.
         await self._refresh_number_controls(publish=False)
@@ -185,6 +200,158 @@ class TesseractDevice(PollingDevice):
             self._presets = []
             self._selected_preset = ""
             _LOG.warning("[%s] Unable to load saved profiles from /api/presets", self.name, exc_info=True)
+
+    async def _refresh_dtm_presets(self) -> None:
+        """Discover DTM slot names; retain the last valid snapshot on failure."""
+        try:
+            response = await self._client.request("GET", "dtm-presets")
+            presets = parse_dtm_presets(response)
+        except Exception:
+            _LOG.warning(
+                "[%s] Unable to discover DTM preset slots from /api/dtm-presets; retaining last valid names",
+                self.name,
+                exc_info=True,
+            )
+            return
+
+        if presets != self._dtm_preset_names:
+            self._dtm_preset_names = presets
+            self.push_update()
+
+    async def load_dtm_preset(self, slot: int) -> bool:
+        """Recall one previously discovered DTM preset slot."""
+        if (
+            not self.is_connected
+            or isinstance(slot, bool)
+            or not isinstance(slot, int)
+            or slot not in self._dtm_preset_names
+        ):
+            return False
+
+        try:
+            response = await self._client.request(
+                "GET",
+                "preset",
+                params={"dtm": slot},
+            )
+        except Exception:
+            _LOG.error("[%s] Unable to load DTM preset slot %d", self.name, slot, exc_info=True)
+            return False
+
+        if not isinstance(response, Mapping) or response.get("ok") is not True:
+            if isinstance(response, Mapping):
+                error = response.get("error", "missing or false ok response")
+            else:
+                error = "invalid response"
+            _LOG.error("[%s] Tesseract rejected DTM preset slot %d: %s", self.name, slot, error)
+            return False
+
+        _LOG.info("[%s] DTM preset slot %d recall accepted by Tesseract", self.name, slot)
+        return True
+
+    async def toggle_osd(self) -> bool:
+        """Toggle OSD using a fresh, serialized visibility read from /api/status."""
+        if not self.is_connected:
+            return False
+
+        async with self._osd_toggle_lock:
+            if not self.is_connected:
+                return False
+
+            try:
+                status = await self._client.request("GET", "status", params={"lite": 1})
+            except Exception:
+                _LOG.error("[%s] Unable to read OSD visibility from /api/status", self.name, exc_info=True)
+                return False
+
+            if not isinstance(status, Mapping):
+                _LOG.error("[%s] Invalid /api/status response while toggling OSD", self.name)
+                return False
+
+            visibility = status.get("osd")
+            if (
+                isinstance(visibility, bool)
+                or not isinstance(visibility, (int, float))
+                or visibility not in (0, 1)
+            ):
+                _LOG.error(
+                    "[%s] Refusing OSD toggle because /api/status returned unsupported osd value: %r",
+                    self.name,
+                    visibility,
+                )
+                return False
+
+            if not self.is_connected:
+                return False
+
+            show = 1 if visibility == 0 else 0
+            try:
+                response = await self._client.request(
+                    "POST",
+                    "osd",
+                    params={"show": show},
+                )
+            except Exception:
+                _LOG.error("[%s] Unable to %s Tesseract OSD", self.name, "show" if show else "hide", exc_info=True)
+                return False
+
+            if not isinstance(response, Mapping) or response.get("ok") is not True:
+                error = (
+                    response.get("error", "missing or false ok response")
+                    if isinstance(response, Mapping)
+                    else "invalid response"
+                )
+                _LOG.error(
+                    "[%s] Tesseract rejected OSD %s request: %s",
+                    self.name,
+                    "show" if show else "hide",
+                    error,
+                )
+                return False
+
+            _LOG.info("[%s] Tesseract OSD %s request accepted", self.name, "show" if show else "hide")
+            return True
+
+    async def send_navigation_key(self, direction: str) -> bool:
+        """Send one of the six fixed navigation keys to the foreground app."""
+        key_codes = {
+            "up": 19,
+            "down": 20,
+            "left": 21,
+            "right": 22,
+            "select": 23,
+            "back": 4,
+        }
+        if not self.is_connected or not isinstance(direction, str) or direction not in key_codes:
+            return False
+
+        key_code = key_codes[direction]
+        try:
+            response = await self._client.request(
+                "POST",
+                "key",
+                params={"code": key_code},
+            )
+        except Exception:
+            _LOG.error("[%s] Unable to send Tesseract navigation key %s", self.name, direction, exc_info=True)
+            return False
+
+        if not isinstance(response, Mapping) or response.get("ok") is not True:
+            error = (
+                response.get("error", "missing or false ok response")
+                if isinstance(response, Mapping)
+                else "invalid response"
+            )
+            _LOG.error(
+                "[%s] Tesseract rejected navigation key %s: %s",
+                self.name,
+                direction,
+                error,
+            )
+            return False
+
+        _LOG.debug("[%s] Sent Tesseract navigation key %s (Android code %d)", self.name, direction, key_code)
+        return True
 
     async def load_preset(self, name: str) -> bool:
         """Load one saved profile after an explicit Remote selection."""
