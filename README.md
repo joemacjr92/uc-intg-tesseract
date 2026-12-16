@@ -142,7 +142,7 @@ When running the integration in Docker, the Docker host must be able to reach bo
 ### Option 1: Install on the Remote
 
 1. Open the [Tesseract VP Releases page](https://github.com/joemacjr92/uc-intg-tesseract/releases).
-2. Download the ARM64 package for the version you want to install. The current published release is v0.2.0. Its archive is named `uc-intg-tesseract_vp-0.2.0-aarch64.tar.gz`.
+2. Download the ARM64 package for the version you want to install. The current published release is v0.3.0. Its archive is named `uc-intg-tesseract_vp-0.3.0-aarch64.tar.gz`.
 3. Open the Remote's web interface at `http://<remote-ip>`.
 4. Navigate to **Settings → Integrations → Add Integration**.
 5. Upload the downloaded `.tar.gz` package.
@@ -158,7 +158,7 @@ Image:
 ghcr.io/joemacjr92/uc-intg-tesseract:latest
 ```
 
-You can use the version-specific tag (for example, `v0.2.0`) to pin the container to a release.
+You can use the version-specific tag (for example, `v0.3.0`) to pin the container to a release.
 
 **Docker Compose**
 
@@ -294,4 +294,4 @@ When reporting an issue, include the integration version, installation method (R
 
 ## Developer documentation
 
-For branch roles, development workflow, architecture, API discovery, implementation constraints, and validation status, see the [Development Handoff](docs/DEVELOPMENT_HANDOFF.md). Supporting references: [Tesseract API](API.md), [API discovery notes](docs/API_DISCOVERY.md), [integration architecture](docs/ARCHITECTURE.md), and [development guidelines](CONTRIBUTING.md).
+For branch roles, development workflow, architecture, API discovery, implementation constraints, and validation status, see the [Development Handoff](docs/DEVELOPMENT_HANDOFF.md). The latest release-process audit is [Post-Merge Release Workflow Review](docs/POST_MERGE_RELEASE_WORKFLOW_REVIEW.md). Supporting references: [Tesseract API](API.md), [API discovery notes](docs/API_DISCOVERY.md), [integration architecture](docs/ARCHITECTURE.md), and [development guidelines](CONTRIBUTING.md).
