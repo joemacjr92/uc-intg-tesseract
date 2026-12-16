@@ -70,9 +70,9 @@ The button entity IDs remain stable and slot-based:
 - `button.<device_identifier>.dtm_preset_2`
 - `button.<device_identifier>.dtm_preset_3`
 
-The integration discovers slot numbers and names on initial connection and reconnection. If a name changes in the Tesseract UI, the Remote definition is updated at the next connection/reconnection. Periodic rediscovery is a possible future enhancement, but is not enabled now. A temporary discovery failure retains the last valid names; button availability still follows device connectivity and the latest successful slot discovery.
+The integration discovers slot numbers and names on initial connection and reconnection. If a name changes in the Tesseract UI, the Remote definition is updated after the integration is reloaded. Immediate or periodic rediscovery is not implemented and is not currently planned. A temporary discovery failure retains the last valid names; button availability still follows device connectivity and the latest successful slot discovery.
 
-Pressing a button recalls its numeric slot with `GET /api/preset?dtm=<slot>` through the shared serialized API client. These are momentary actions, not a Select or an indication of the active slot. API acceptance has been confirmed; parameter convergence and the resulting HDR10 image-processing behavior remain unverified.
+Pressing a button recalls its numeric slot with `GET /api/preset?dtm=<slot>` through the shared serialized API client. These are momentary actions, not a Select or an indication of the active slot. The user has confirmed that the API-derived names are displayed and that pressing each button changes the corresponding preset on the Tesseract device. HDR10 processing behavior is outside the integration's accepted validation scope.
 
 ### Playback sensors
 
