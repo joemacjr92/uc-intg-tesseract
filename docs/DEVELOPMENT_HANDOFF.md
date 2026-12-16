@@ -295,8 +295,8 @@ The DTM preset recall feature is implemented on `feature-validation` and mirrore
 ### Entity behavior
 
 - IDs: `button.<device_identifier>.dtm_preset_1`, `_2`, and `_3`.
-- Names: `<device name> Load DTM Preset 1`, 2, and 3.
-- A button is available only when the device is connected and the corresponding slot was discovered.
+- Names: `DTM Preset 1`, `DTM Preset 2`, and `DTM Preset 3` (generic, independent of the configured device name).
+- Entity IDs remain `button.<device_identifier>.dtm_preset_1`, `_2`, and `_3`; the corresponding Remote actions are generic slot-based controls.
 - Pressing a button sends `GET /api/preset?dtm=<slot>`.
 - A successful command requires an object response with `ok: true`.
 - Discovery errors leave the DTM buttons unavailable but do not block normal device connection.
@@ -313,6 +313,15 @@ The following focused tests are on `tests-and-docs`:
 The first button-test CI run exposed two test-harness issues: framework entity updates require a registered API instance, and localized entity names are dictionaries. The test was corrected to stub the update call and inspect the English name. The next full `tests-and-docs` CI run is the authoritative check for the corrected test set.
 
 The current `feature-validation` workflow runs compile and unit tests. The `tests-and-docs` workflow additionally runs Ruff. Record exact workflow results before claiming CI success.
+
+### Follow-up: generic command names and simulator validation (2026-12-15)
+
+- Updated the user-facing Button names to `DTM Preset 1`, `DTM Preset 2`, and `DTM Preset 3`; they no longer include the configured Tesseract device name or the word `Load`.
+- Kept the stable entity IDs `button.<device_identifier>.dtm_preset_1`, `_2`, and `_3` unchanged.
+- Updated `tests/test_dtm_button.py` to assert the generic display names.
+- User confirmed all three DTM buttons are working in the UC simulator.
+- The buttons initially appeared unavailable because the Tesseract Cube's IP address had changed; correcting the configured IP resolved availability. This was a connectivity/configuration issue, not a simulator Button defect.
+- No `main` changes or branch promotion were made. CI must be checked after these updates; the simulator validation is user-confirmed.
 
 ### Still outstanding
 
