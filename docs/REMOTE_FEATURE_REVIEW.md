@@ -1,0 +1,205 @@
+# Tesseract VP — Remote-oriented integration review
+
+**Review date:** 2026-12-15  
+**Repository:** [joemacjr92/uc-intg-tesseract](https://github.com/joemacjr92/uc-intg-tesseract)  
+**Documentation branch:** `tests-and-docs`  
+**Runtime branch reviewed:** `feature-validation`  
+**Scope:** Review the documented Tesseract API and current UC integration for useful, practical Remote controls. Prefer a small set of high-value actions over exposing every available API setting.
+
+## 1. Executive summary
+
+The integration already exposes a substantial set of controls. The most useful next addition appears to be **DTM preset recall**, provided the three documented slot-load operations are first validated against the physical Tesseract.
+
+Recommended direction:
+
+- Add three momentary Remote Button entities for recalling DTM preset slots 1, 2, and 3, after live validation.
+- Do not add a DTM slot Select unless the API provides a reliable active-slot value that can be synchronized back to the entity.
+- Do not add more fine-grained Number entities.
+- Keep the existing Aspect Ratio Select; it is already a useful Remote-oriented control and has prior physical validation.
+- Defer full preset/profile administration and other advanced API surfaces.
+- Consider a separate review of the existing 18 Number entities before adding further tuning controls.
+
+No runtime changes were made as part of this review.
+
+## 2. Current integration inventory
+
+The reviewed `feature-validation` runtime contains:
+
+| Entity type | Count | Source / purpose |
+|---|---:|---|
+| Playback sensors | 11 | `/api/events` |
+| HDMI signal sensors | 11 | `/api/info` |
+| Number entities | 18 | Tone-mapping and picture adjustments |
+| Aspect Ratio Select | 1 | Forced aspect override, `params.aspect_force` |
+| **Total** | **41** | |
+
+The current refresh model is:
+
+- `/api/events`: every 2 seconds.
+- `/api/info`: every 30 seconds.
+- `/api/status`: every 60 seconds.
+
+This is a sensible division of responsibilities. Keep the shared HTTP client and current polling architecture; the DTM preset feature should not require additional polling or a new sensor.
+
+The existing 18 Number controls are:
+
+1. Brightness
+2. Punch
+3. Highlights
+4. Highlight Colour
+5. Shadows
+6. Depth
+7. Scene Brightness
+8. Mid-tone Scaling
+9. Mid-tone Contrast
+10. Highlight Brightness
+11. Highlight Dimming
+12. White-hot
+13. Clip Guard
+14. Shadow Depth
+15. Shadow Detail
+16. Deep Lift
+17. Auto Black Floor Limit
+18. Auto Black Floor Speed
+
+The current entity count may already be more detailed than ideal for a Remote. Do not add more Number entities as part of this API review.
+
+## 3. Recommended next feature: DTM preset recall
+
+The updated API reference documents three distinct DTM preset slots:
+
+- `GET /api/dtm-presets` — discover the DTM preset slots and their names.
+- `GET /api/preset?dtm=1` — load DTM preset slot 1.
+- `GET /api/preset?dtm=2` — load DTM preset slot 2.
+- `GET /api/preset?dtm=3` — load DTM preset slot 3.
+
+The API also documents slot save/delete operations. Those are administrative/destructive operations and are **not** recommended as Remote entities.
+
+### Proposed Remote entities
+
+After live validation, expose three momentary Buttons:
+
+- Load DTM Preset 1
+- Load DTM Preset 2
+- Load DTM Preset 3
+
+These are direct, understandable actions that fit naturally on a Remote or in an activity.
+
+Do not implement these as a Select at this stage. The available status evidence exposes whether DTM is active, but does not establish a reliable active DTM slot number. A Select would imply state synchronization that the API evidence does not currently support.
+
+If the API returns useful slot names, investigate whether the integration framework can surface them as descriptions or logs without creating a misleading stateful entity. Fixed button names are acceptable for the first implementation.
+
+### Required physical validation — not yet complete
+
+The documented API route is not proof that the live device accepts and applies it. Before implementing the entities, validate all three slots against the physical Tesseract.
+
+Device used during API discovery: `Joseph's Fire TV Cube`, `10.0.0.21:8090`.
+
+Read-only discovery request:
+
+```http
+GET http://10.0.0.21:8090/api/dtm-presets
+```
+
+Capture a baseline:
+
+```http
+GET http://10.0.0.21:8090/api/status
+```
+
+Then, with the user's approval to change the active DTM settings, test each load route individually:
+
+```http
+GET http://10.0.0.21:8090/api/preset?dtm=1
+GET http://10.0.0.21:8090/api/preset?dtm=2
+GET http://10.0.0.21:8090/api/preset?dtm=3
+```
+
+For each slot:
+
+1. Record the complete HTTP response and any application-level success/error fields.
+2. Compare relevant DTM parameters in `/api/status` before and after loading.
+3. Confirm that the selected settings actually change to the expected slot values.
+4. Confirm that the settings remain applied on a subsequent status read.
+5. Record any behavior that differs between slots.
+
+Do not call save or delete endpoints during validation. Do not treat HTTP 200 alone as success; inspect the response body and verify state convergence.
+
+Until these checks pass, DTM preset recall remains a **candidate feature**, not an implemented or validated capability.
+
+## 4. Existing Aspect Ratio Select
+
+Keep the current Aspect Ratio Select as implemented.
+
+The integration currently writes the `aspect_force` parameter through `POST /api/params` and reads `params.aspect_force` from `/api/status`. This has prior physical validation.
+
+The API reference's newer direct aspect-ratio endpoint is not a reason by itself to replace the existing mechanism. The existing Select is a useful Remote feature and its established behavior should be preserved unless a concrete defect is found.
+
+## 5. Existing Number controls: avoid further expansion
+
+The integration currently has 18 Number entities. That is already a large amount of fine adjustment for a Remote.
+
+The more immediately understandable everyday controls include:
+
+- Brightness
+- Punch
+- Highlights
+- Shadows
+- Depth
+- Scene Brightness
+
+The following are candidates for a later usability review because they are more specialized or fine-grained:
+
+- Highlight Colour
+- Mid-tone Scaling
+- Mid-tone Contrast
+- Highlight Brightness
+- Highlight Dimming
+- White-hot
+- Clip Guard
+- Shadow Depth
+- Shadow Detail
+- Deep Lift
+- Auto Black Floor Limit
+- Auto Black Floor Speed
+
+This is a review list, not a removal decision. Do not remove or rename existing controls without checking actual use and obtaining agreement. The immediate recommendation is simply to add no more Number entities.
+
+## 6. Other documented API capabilities considered
+
+| API capability | Recommendation | Reason |
+|---|---|---|
+| Full presets | Defer | The earlier query-string load attempt returned HTTP 200 but an application-level error: `{"ok":false,"error":"give the preset a name"}`. Newer documented routes still need live validation. Full presets represent broader configuration than DTM-only recall. |
+| Profile mappings | Defer | More like automatic configuration/administration than a direct Remote action; write semantics and state convergence are unvalidated. |
+| PJLink projector blank/unblank | Possible future investigation | Potentially useful, but may duplicate projector control already available elsewhere in the system. Confirm the actual use case first. |
+| PJLink power/mute | Defer | Likely duplicates existing activities and audio/projector control. |
+| Cube sleep/power | Defer | Better handled at activity or system level unless a specific Remote workflow requires it. |
+| Lens memories | Exclude for current setup | The documented feature is specific to XGIMI TITAN; the theater projector is a Sony VPL-XW5000ES. |
+| CEC device commands | Defer / exclude | Overlap with existing Remote buttons and activity control. |
+| Scenes and app launching | Defer | Better suited to activities, Kodi, or system-level workflows than a growing set of integration entities. |
+| Calibration, LUT, waveform, histogram, image-analysis controls | Exclude from Remote scope | These are specialist configuration/diagnostic features, not routine Remote actions. |
+
+## 7. Implementation constraints for the DTM work
+
+Once physical validation is complete and the feature is approved:
+
+1. Re-check the current remote heads of `feature-validation` and `tests-and-docs`.
+2. Read this review, `docs/DEVELOPMENT_HANDOFF.md`, `docs/ARCHITECTURE.md`, `API.md`, and the relevant API discovery notes.
+3. Inspect the current runtime API client, device methods, entity registration, and tests. Do not assume the reviewed snapshot is still current.
+4. Implement runtime changes on `feature-validation` only.
+5. Reuse the existing serialized API client and established error handling.
+6. Model each slot recall as a momentary Button, not a switch or stateful Select.
+7. Add focused unit tests for request method/path/parameters, response errors, and failure handling. Mock API writes in automated tests.
+8. Run compile checks, the full unit suite, Ruff, and the UC simulator validation.
+9. Mirror runtime files byte-for-byte to `tests-and-docs`; keep tests and documentation there.
+10. Complete physical Remote testing and live Tesseract testing separately, and record each validation level accurately.
+
+Do not change `main`, merge branches, create tags, publish releases, or force-push without explicit approval.
+
+## 8. Review outcome
+
+**Next proposed task:** validate and, if successful, implement three DTM preset recall Buttons.
+
+**Not part of that task:** adding more Number controls, pruning existing Number controls, implementing full presets or profile administration, adding a DTM active-slot sensor, or exploring unrelated API features.
+
+**Current validation status:** DTM preset slot discovery and recall are documented in the upstream API reference but have not yet been confirmed by successful live responses and verified state convergence on the physical Tesseract.
