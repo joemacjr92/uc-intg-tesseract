@@ -61,7 +61,6 @@ jobs:
             [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Version must be stable semver without v prefix'; exit 1; }
             TAG="v$VERSION"
             SHA="$(git rev-parse HEAD)"
-            TAG_EXISTS=true
             git fetch origin main --no-tags
             git merge-base --is-ancestor "$SHA" origin/main || { echo 'Selected source is not reachable from main'; exit 1; }
             TAG_EXISTS=false
@@ -76,6 +75,7 @@ jobs:
             [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Tag must be vMAJOR.MINOR.PATCH'; exit 1; }
             VERSION="${TAG#v}"
             SHA="$(git rev-parse HEAD)"
+            TAG_EXISTS=true
             git fetch origin main --no-tags
             git merge-base --is-ancestor "$SHA" origin/main || { echo 'Tagged source is not reachable from main'; exit 1; }
           fi
@@ -139,7 +139,7 @@ jobs:
 
   build-docker:
     name: Build and publish multi-platform Docker image
-    needs: [resolve, validate]
+    needs: [resolve, validate, build-arm64]
     runs-on: ubuntu-24.04
     steps:
       - name: Check out exact validated source
