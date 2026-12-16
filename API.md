@@ -76,19 +76,22 @@ actions:
 | request | answer |
 |---|---|
 | `GET /api/info` | The source (size, frame rate, codec, HDR format, mastering display, MaxCLL/MaxFALL, colour), the HDMI output (mode, format, signal, colour, gamut) and, with the HDMI input on, `hdmi` (its signal) |
-| `GET /api/status` | Tone mapping: `dtm.active`, peaks (null while idle), scene cuts, `aspect`, `bar_v`/`bar_h` (bar sizes), `peak` (`nits` the output is tone mapped to, and `key`, the setting that holds it: `target_nits_hdr` while HDR10 goes out, else `target_nits`), `params` (every setting), `limits` and `defaults` (each setting's range and default), the histogram and curve. `?tv=1` marks the on-screen display as showing |
-| `GET /api/hdmi` | The HDMI input: on, decoding, size, rate, colour, bits, HDR, ALLM, timing (`genlock` and `lock`), lip sync |
+| `GET /api/status` | Tone mapping: `dtm.active`, peaks (null while idle), scene cuts, `aspect`, `bar_v`/`bar_h` (bar sizes), `peak` (`nits` the output is tone mapped to, and `key`, the setting that holds it: `target_nits_hdr` while HDR10 goes out, else `target_nits`), `params` (every setting), `limits` and `defaults` (each setting's range and default; `?lite=1` leaves them out), the histogram and curve. `?tv=1` marks the on-screen display as showing |
+| `GET /api/hdmi` | The HDMI input: on, decoding, size, rate, colour, bits, HDR, ALLM, timing (`genlock` and `lock`), lip sync, `hdcp_stuck` and `hdcp_fixed` (HDCP recoveries tried and worked; test: create `/data/adb/cubevp/hdcp_stuck_test` to force the stuck state, delete it to end) |
 | `GET /api/picture` | Clipping, crush and levels of the output picture |
 | `GET /api/scopes` | CIE 1931 xy and Cb/Cr histograms of the output |
 | `GET /api/wavehist?mode=rgb\|max\|luma` | Waveform counts per column (add `&color=1` for colour) |
 | `GET /api/thumb` | A small thumbnail of the output (sRGB) |
 | `GET /api/frame` | The latest captured output frame (PPM, 960x540 at most) |
 | `GET /api/edid` | The EDID builder: mode, whether it's applied, the receiver's EDID |
-| `GET /api/presets` | Saved presets |
-| `GET /api/profiles` | Which preset each kind of source loads (`game`, `hdmi`, `film`, `video`, `sdr`) |
+| `GET /api/presets` | Saved presets: `{"presets":[{"name","params":{...}}]}`, each with every setting it holds |
+| `GET /api/dtm-presets` | The three DTM preset slots (tone mapping only): `{"slots":[{"slot":1,"name":"..."}]}` |
+| `GET /api/profiles` | Which preset each kind of source loads: `{"kind":"film","map":{"game","hdmi","film","video","sdr"}}` (`kind` is what is playing now) |
+| `GET /api/pjlink` | The projector over PJLink: `host`, `ready` (a connection is open and waiting), `last` (command, reply, ms), `error`, and `black` (full black: `state` 0 off, 1 waiting, 2 picture off now; `mutes`, `skipped`) |
 | `GET /api/name` | This Cube's name: `{"name":"..."}` |
-| `GET /api/health` | Real problems, for the phone app's alerts: `{"problems":[{"kind","id","t","text"}]}` (`t`: when, unix seconds). `kind` is `update` (the last install failed), `rollback` (the previous brain was put back), `crash` (the brain stopped and was started again) or `panic` (the Cube restarted after a system crash); only the latest of each, and `id` changes with each new one |
+| `GET /api/health` | Real problems, for the phone app's alerts: `{"problems":[{"kind","id","t","text"}]}` (`t`: when, unix seconds). `kind` is `update` (the last install failed), `hdcp` (the HDMI input's HDCP is stuck and only a Cube restart fixes it), `rollback` (the previous brain was put back), `crash` (the brain stopped and was started again) or `panic` (the Cube restarted after a system crash); only the latest of each, and `id` changes with each new one |
 | `GET /api/cubes` | The Tesseract VPs on this network, this one first: `{"scanning":false,"cubes":[{"ip","name"}]}`. A scan takes about a second; ask again while `scanning` is true |
+| `GET /api/cube` | This Cube's own Fire OS settings: `{"sleep","hdr","adb","restart","bootanim","bootsound","boothave"}` (`bootanim` 1: our start-up animation; `bootsound` 1: its sound plays; `boothave` 1: the animation is on this Cube). `POST /api/cube?set=<sleep\|hdr\|adb\|bootanim\|bootsound>&val=<0\|1>` changes one and answers the same |
 | `GET /api/backup` | Every setting file as one JSON download |
 
 ## Changing
@@ -98,8 +101,13 @@ actions:
 | `POST /api/params` | Settings, as `key=value&...` (names and ranges in `/api/status` `params` and `limits`); saved at once. Examples: `target_nits` (the display's SDR peak), `target_nits_hdr` (its peak in its HDR mode, for HDR out HDR10), `out_rate` (0 app default, 1 match the film), `aspect_mode`, `out_gamut`, `low_latency` |
 | `POST /api/defaults` | Every setting back to its default; the display peak is kept unless `keep_peak=0` |
 | `POST /api/presets` | `action=save\|load\|delete&name=...` |
+| `GET` or `POST /api/preset?load=<name or number>` | Load a saved preset by name (spaces as `%20`) or by its place in `/api/presets`, one request for a remote's button; `?dtm=1\|2\|3` loads a DTM preset slot |
 | `POST /api/profiles` | `kind=game\|hdmi\|film\|video\|sdr&preset=<name>` (an empty preset clears it) |
+| `POST /api/dtm-presets` | `action=save\|load\|delete&slot=1\|2\|3` (`&name=...` with save): the tone-mapping settings only |
+| `POST /api/pjlink` | `host=<ip>&pass=<password>` sets the projector (empty host: none); `do=on\|off\|blank\|unblank\|mute\|unmute\|status\|mutestate` sends one PJLink command (`blank` is picture off, `mute` picture and sound) |
 | `POST /api/osd?show=1\|0` | Show or hide the on-screen display |
+| `GET or POST /api/aspect?ratio=2.39\|auto&mode=off\|fill\|top\|bottom\|anamorphic\|scope\|custom` | One call to set Aspect from a remote or Home Assistant; either part may be left out. Reply `{"ok","aspect_mode","aspect_force"}`. Example: `curl "http://192.168.0.13:8090/api/aspect?mode=scope&ratio=2.39"` |
+| `POST /api/power?do=sleep` | Puts the Cube to sleep, as Sleep on the TV's Settings does |
 | `POST /api/hdmi?on=1\|0` | Run the HDMI input on the video layer, or stop it |
 | `POST /api/cec?...` | HDMI-CEC: see [HDMI-CEC devices](#hdmi-cec-devices) |
 | `POST /api/amazon?open=home\|settings\|0` | Amazon's home screen or its Settings, or back to ours |
@@ -108,28 +116,30 @@ actions:
 | `POST /api/rollback` | The previous Tesseract VP version back in place, restarted |
 | `POST /api/webhooks` | See [events](#events-and-webhooks) |
 
-## Presets and profiles
 
-A **preset** is a saved collection of settings. The supplied API reference documents these operations:
+## Presets and profiles, worked through
 
-```bash
-curl -X POST -d "action=load&name=Cinema" http://<cube>:8090/api/presets
-curl -X POST -d "action=save&name=Cinema" http://<cube>:8090/api/presets
-curl -X POST -d "action=delete&name=Old" http://<cube>:8090/api/presets
+A **preset** is a named copy of every setting. There is no call that edits one key inside a saved preset: change the live settings, then save over it under the same name.
+
+```
+curl -X POST -d "action=load&name=Cinema" http://192.168.0.13:8090/api/presets        # make it the live settings
+curl -X POST -d "target_nits=120&hl_adj=1" http://192.168.0.13:8090/api/params       # change what you want
+curl -X POST -d "action=save&name=Cinema" http://192.168.0.13:8090/api/presets        # save over it (same name replaces it)
+curl -X POST -d "action=delete&name=Old" http://192.168.0.13:8090/api/presets
 ```
 
-`GET /api/presets` lists saved presets and their settings. The reference describes a DTM preset (`/api/dtm-presets`, slots 1–3) as holding only tone-mapping settings; do not assume it is interchangeable with a full preset.
+`GET /api/presets` returns each preset with all its settings, so a tool can show or compare them. A **DTM preset** (`/api/dtm-presets`, slots 1 to 3) holds only the tone-mapping settings, so loading one leaves the output, aspect and calibration alone.
 
-A **profile mapping** associates a source category with a preset:
+A **profile** links a kind of source to a preset, and that preset loads by itself when such a source starts:
 
-```bash
-curl -X POST -d "kind=sdr&preset=Daylight" http://<cube>:8090/api/profiles
-curl -X POST -d "kind=sdr&preset=" http://<cube>:8090/api/profiles
+```
+curl -X POST -d "kind=sdr&preset=Daylight" http://192.168.0.13:8090/api/profiles     # SDR sources load Daylight
+curl -X POST -d "kind=sdr&preset=" http://192.168.0.13:8090/api/profiles             # and back to none
 ```
 
-The documented kinds are `game`, `hdmi`, `film`, `video`, and `sdr`. An empty preset value is documented as clearing that category's mapping. `GET /api/profiles` reports the mappings.
+Kinds: `game` (ALLM or a game console), `hdmi` (the HDMI input), `film` (HDR films), `video` (other video), `sdr` (SDR video). A preset loaded this way changes the settings mid-film, so keep profile presets to what that source needs.
 
-**Important validation status:** these are documented request shapes, not confirmed live write behavior. An earlier integration experiment sent the Preset `action` and `name` as query parameters; the live processor returned HTTP 200 with an application-level error (`{"ok":false,"error":"give the preset a name"}`). A demo handler reading form fields is not authoritative proof of the live firmware contract. Neither operation has a confirmed live success response or verified state-convergence behavior. Keep Preset loading and Profile mapping distinct, do not enable Remote-facing write controls, and validate the exact request encoding and resulting device state against the physical processor before implementation. See [live API discovery](docs/API_DISCOVERY.md#8-presets-and-profiles) and the [development handoff](docs/DEVELOPMENT_HANDOFF.md).
+**Integration validation status:** The request shapes above are documented by the API reference, but they are not all confirmed against the physical processor. Earlier testing of `POST /api/presets` using query parameters returned HTTP 200 with an application-level error (`{"ok":false,"error":"give the preset a name"}`). A demo handler using form fields was not authoritative proof of live firmware behavior. The newer direct-load routes (`/api/preset?load=...` and `?dtm=1|2|3`), DTM slot operations, and profile writes still require live success-response and state-convergence validation before being exposed as Remote controls. Keep full presets, DTM presets, and profile mappings distinct. See [live API discovery](docs/API_DISCOVERY.md#8-presets-and-profiles) and the [development handoff](docs/DEVELOPMENT_HANDOFF.md).
 
 ## Pages
 
