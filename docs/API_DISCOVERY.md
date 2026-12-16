@@ -695,3 +695,17 @@ For further Remote feature ideas, see `docs/REMOTE_FEATURE_REVIEW.md` Section 10
 For the native OSD toggle work, the user has directed the integration to treat the top-level `osd` field returned by `GET /api/status?lite=1` as the current visibility indicator, with numeric `0` meaning OSD off. The implementation should interpret numeric `1` as OSD on.
 
 This is an explicit user-approved working assumption for the integration feature; it is not a new physical-device capture or independent verification of firmware semantics. The implementation must read the field fresh on each button press, reject missing/invalid values without issuing a command, and then call `POST /api/osd?show=1` when off or `POST /api/osd?show=0` when on. Do not use `osd_wanted`, cached state, or `?tv=1` as the toggle source. See [Native OSD and navigation controls](NATIVE_OSD_CONTROLS.md).
+
+
+## 18. Native OSD and navigation implementation (2026-12-16)
+
+The user-approved native OSD/navigation feature is implemented in the runtime on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`.
+
+- Seven momentary Button entities are created by `create_native_buttons()`: OSD, Up, Down, Left, Right, Select, and Back.
+- OSD reads a fresh `GET /api/status?lite=1` on every press. The top-level `osd` field is interpreted using the explicit user-approved working assumption: numeric 0 means off and numeric 1 means on. Missing, boolean, string, non-binary, or otherwise malformed values fail safely without a write.
+- A dedicated device-level `asyncio.Lock` serializes the complete OSD read/decide/write operation, including concurrent button presses.
+- OSD writes use `POST /api/osd?show=1|0`. Navigation writes use `POST /api/key?code=<fixed-code>` with Up 19, Down 20, Left 21, Right 22, Select 23, and Back 4.
+- Device methods require a successful JSON mapping response with `ok=true`; transport errors, malformed responses, and explicit rejection return failure to the Button entity.
+- No OSD sensor, Switch, separate Show/Hide buttons, arbitrary key-code control, or new polling task was added.
+
+Unit tests are present in `tests/test_native_button.py` and `tests/test_native_controls_device.py`. At the time of this entry, test execution/CI and simulator validation have not yet been confirmed. Physical Tesseract validation has not been performed. The `osd` semantics remain the user's accepted working assumption, not an independently verified firmware claim.
