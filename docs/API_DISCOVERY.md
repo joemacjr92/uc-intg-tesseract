@@ -22,7 +22,7 @@ The following endpoints have been queried:
 | `GET /api/health` | Captured | Historical problem records |
 | `GET /api/presets` | Captured | Empty preset collection |
 | `GET /api/dtm-presets` | Captured live | Three numbered DTM preset slots |
-| `GET /api/preset?dtm=1|2|3` | Accepted live | Each DTM slot recall returned `ok=true` while idle |
+| `GET /api/preset?dtm=1\|2\|3` | Accepted live | Each DTM slot recall returned `ok=true` while idle |
 | `GET /api/profiles` | Captured | Current profile kind and mappings |
 | `GET /api/scenes` | Captured | Saved scenes and execution fields |
 | `GET /api/scenes?apps=1` | Captured | App package identifiers |
