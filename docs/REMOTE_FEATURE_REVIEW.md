@@ -344,3 +344,18 @@ The following is the existing candidate inventory, not authorization to implemen
 Start with the PJLink picture blank/unblank capability only. It has the clearest potential single-action Remote use, but no implementation decision should be made until the user confirms a real workflow gap. Do not add power, mute, or status entities as a bundle.
 
 Before any implementation, verify the live PJLink configuration/status and identify whether the Remote already has an equivalent control for the Sony projector. API documentation alone is not evidence that PJLink is configured or that the commands work on this device.
+
+
+## 11. Native OSD/navigation local validation update (2026-12-16)
+
+The seven native Button entities have now been tested locally by the user.
+
+- The OSD toggle works correctly.
+- All six navigation buttons are functional, but the observed effect is on the Fire TV Cube/foreground Android UI rather than within the Tesseract OSD.
+- The user considers this acceptable for now. It is not a release blocker and does not authorize additional navigation-routing work.
+
+This matches the API contract documented in Section 10: /api/key forwards Android key events to the foreground app. The endpoint does not promise OSD-exclusive navigation. Keep the current fixed key mappings and entity set; do not add arbitrary Android keys or expand the scope.
+
+The OSD implementation still uses the user's approved top-level osd 0/1 working assumption and a fresh serialized read/decide/write operation. The successful local test confirms behavior in the user's setup; it is not a claim that field semantics are guaranteed across all firmware versions.
+
+**Current disposition:** DTM feature closed and accepted; native OSD toggle locally validated; navigation behavior accepted with the foreground-app limitation. No new Remote feature is authorized by this update.
