@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from typing import Any
 
 ASPECT_RATIO_VALUES = {
-    "Auto": 0.0,
+    "Auto": 0,
     "1.78": 1.78,
     "1.85": 1.85,
     "2.00": 2.0,
