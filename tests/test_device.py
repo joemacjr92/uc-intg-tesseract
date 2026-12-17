@@ -53,6 +53,28 @@ class DeviceValidationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(fake._aspect_ratio, 2.39)
         fake.push_update.assert_called_once()
 
+    async def test_set_aspect_ratio_accepts_auto_zero(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock, Mock
+
+        from intg_tesseract.device import TesseractDevice
+
+        fake = SimpleNamespace(
+            is_connected=True,
+            name="Test Tesseract",
+            _client=SimpleNamespace(request=AsyncMock(return_value={"ok": True})),
+            _aspect_ratio=2.39,
+            _next_status_refresh=0.0,
+            push_update=Mock(),
+        )
+
+        self.assertTrue(await TesseractDevice.set_aspect_ratio(fake, 0.0))
+        fake._client.request.assert_awaited_once_with(
+            "POST", "params", data={"aspect_force": 0.0}
+        )
+        self.assertEqual(fake._aspect_ratio, 0.0)
+        fake.push_update.assert_called_once()
+
     async def test_set_aspect_ratio_rejects_invalid_values_without_request(self):
         from types import SimpleNamespace
         from unittest.mock import AsyncMock, Mock
