@@ -70,9 +70,10 @@ class DeviceValidationTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertTrue(await TesseractDevice.set_aspect_ratio(fake, 0.0))
         fake._client.request.assert_awaited_once_with(
-            "POST", "params", data={"aspect_force": 0.0}
+            "POST", "params", data={"aspect_force": 0}
         )
-        self.assertEqual(fake._aspect_ratio, 0.0)
+        self.assertEqual(fake._aspect_ratio, 0)
+        self.assertIs(type(fake._aspect_ratio), int)
         fake.push_update.assert_called_once()
 
     async def test_set_aspect_ratio_rejects_invalid_values_without_request(self):
