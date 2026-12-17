@@ -104,6 +104,14 @@ class SelectorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result, StatusCodes.OK)
         self.assertEqual(self.device.aspect_ratio_calls, [2.2])
 
+    async def test_aspect_ratio_command_maps_auto_to_zero(self):
+        entity = create_aspect_ratio_selects(self.config, self.device)[0]
+        result = await entity._handle_command(
+            entity, Commands.SELECT_OPTION, {"option": "Auto"}
+        )
+        self.assertEqual(result, StatusCodes.OK)
+        self.assertEqual(self.device.aspect_ratio_calls, [0.0])
+
     async def test_aspect_ratio_command_rejects_unknown_option(self):
         entity = create_aspect_ratio_selects(self.config, self.device)[0]
         result = await entity._handle_command(
